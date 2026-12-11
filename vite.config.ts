@@ -4,17 +4,21 @@ import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
 export default defineConfig({
+  base: '/evaflix/',
   plugins: [
     tailwindcss(),
     react(),
     VitePWA({
-      registerType: 'autoUpdate',
+      registerType: 'prompt',
       includeAssets: ['apple-touch-icon.png'],
       manifest: {
         name: 'Evaflix',
         short_name: 'Evaflix',
         description: 'Puntúa películas y series y compara notas.',
         lang: 'es',
+        start_url: '/evaflix/',
+        scope: '/evaflix/',
+        id: '/evaflix/',
         display: 'standalone',
         orientation: 'portrait',
         background_color: '#0A0B0D',
@@ -25,7 +29,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        navigateFallback: '/index.html',
+        navigateFallback: '/evaflix/index.html',
         runtimeCaching: [
           {
             urlPattern: /^https:\/\/image\.tmdb\.org\//,
