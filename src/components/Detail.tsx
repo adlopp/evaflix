@@ -118,7 +118,7 @@ export default function Detail({ type, id }: { type: MediaType; id: string }) {
       <div className="detail-top">
         <button className="back" onClick={goBack}>‹ Volver</button>
         <button className={'later' + (saved ? ' on' : '')} onClick={() => (saved ? setConfirmDel(true) : addToWatchlist(d, user))}>
-          {saved ? 'En pendientes · Quitar' : 'Apuntar para ver en otro momento'}
+          {saved ? 'En pendientes' : 'Ver en otro momento'}
         </button>
       </div>
       <div className="hero">
