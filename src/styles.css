@@ -234,8 +234,8 @@ h1, h2, h3, p { margin: 0; }
 .setup-id { margin-top: 12px; font-size: 12px; color: var(--dim); word-break: break-all; text-align: center; user-select: all; }
 
 /* ---- Ordenar, pendientes, estados ---- */
-:root { --st-watching: #EBC84A; --st-waiting: #F29A4A; --st-done: #4CC38A; }
-:root[data-theme="light"] { --st-watching: #946F00; --st-waiting: #B8560A; --st-done: #1B7F52; }
+:root { --st-watching: #EBC84A; --st-waiting: #F0524F; --st-done: #4CC38A; }
+:root[data-theme="light"] { --st-watching: #946F00; --st-waiting: #C0322F; --st-done: #1B7F52; }
 .top-actions { display: flex; align-items: center; gap: 6px; }
 .icon-circle { position: relative; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: var(--soft); border: var(--line); background: var(--card); }
 .icon-circle:active { background: var(--active); }
