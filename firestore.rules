@@ -2,8 +2,8 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Sustituye por tu UID (se ve en tu perfil de la app) — debe coincidir con src/lib/admin.ts
-    function isAdmin() { return request.auth != null && request.auth.uid == 'REEMPLAZA_CON_TU_UID'; }
+    // UID del administrador (debe coincidir con src/lib/admin.ts)
+    function isAdmin() { return request.auth != null && request.auth.uid == 'oQgoQvxQ33di7LIJd5hhcYshIWr2'; }
     function signedIn() { return request.auth != null; }
     function approved() {
       return isAdmin() || (signedIn() && exists(/databases/$(database)/documents/approved/$(request.auth.uid)));
