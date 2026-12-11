@@ -47,11 +47,11 @@ function FeedCard({ i, status, onMenu }: { i: FeedItem; status?: WatchStatus; on
         <div className="grow">
           <div className="title">{i.title}</div>
           <div className="meta"><span className="badge">{typeLabel(i.mediaType)}</span>{i.releaseYear && <span className="num">{i.releaseYear}</span>}</div>
+          {status && <div className="status-line"><span className={'status-chip ' + status}>{STATUS_LABEL[status]}</span></div>}
           <div className="scores">
             {rows.map(r => (
               <span key={r.uid} className="score-pill"><span className="who">{r.name}</span><b className="num gold">{fmt(r.average)}</b><span className="gold star">★</span></span>
             ))}
-            {status && <span className={'status-chip ' + status}>{STATUS_LABEL[status]}</span>}
           </div>
         </div>
       </a>
