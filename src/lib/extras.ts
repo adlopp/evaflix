@@ -58,5 +58,5 @@ export function useUnseen(items: WatchItem[] | null, uid: string) {
   }, [])
   if (!items) return 0
   const seen = readSeen()
-  return items.filter(i => i.addedBy !== uid && !seen.has(i.id)).length
+  return items.filter(i => !seen.has(i.id)).length
 }
