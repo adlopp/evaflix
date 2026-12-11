@@ -47,13 +47,14 @@ function FeedCard({ i, status, onMenu, onInfo }: { i: FeedItem; status?: WatchSt
         <div className="grow">
           <div className="title title-row">
             <span>{i.title}</span>
-            {status && (
-              <span className="sdot-btn" role="button" tabIndex={0} aria-label={`Estado: ${STATUS_LABEL[status]}`} onClick={e => { e.preventDefault(); e.stopPropagation(); onInfo() }}>
-                <span className={'sdot ' + status} />
-              </span>
-            )}
           </div>
-          <div className="meta"><span className="badge">{typeLabel(i.mediaType)}</span>{i.releaseYear && <span className="num">{i.releaseYear}</span>}</div>
+          <div className="meta"><span className="badge">{typeLabel(i.mediaType)}</span>{i.releaseYear && <span className="num">{i.releaseYear}</span>}
+          {status && (
+            <span className="sdot-btn" role="button" tabIndex={0} aria-label={`Estado: ${STATUS_LABEL[status]}`} onClick={e => { e.preventDefault(); e.stopPropagation(); onInfo() }}>
+              <span className={'sdot ' + status} />
+            </span>
+          )}
+          </div>
           <div className="scores">
             {rows.map(r => (
               <span key={r.uid} className="score-pill"><span className="who">{r.name}</span><b className="num gold">{fmt(r.average)}</b><span className="gold star">★</span></span>

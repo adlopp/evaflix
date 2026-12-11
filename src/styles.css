@@ -279,3 +279,7 @@ h1, h2, h3, p { margin: 0; }
 .later { max-width: none; min-height: 44px; padding: 0 0 0 6px; border: 0; background: none; border-radius: 0; font-size: 15px; font-weight: 500; line-height: 1.4; color: var(--dim); text-align: right; white-space: nowrap; }
 .later:active { background: none; opacity: .6; }
 .later.on { color: var(--st-watching); border: 0; }
+
+/* Punto de estado en la línea de año, del mismo tamaño que el texto */
+.meta .sdot-btn { width: 20px; height: 16px; margin: -4px -4px -4px 0; }
+.meta .sdot-btn .sdot { width: 9px; height: 9px; }
