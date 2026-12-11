@@ -55,3 +55,19 @@ export function StatusSheet({ title, value, onPick, onClose }: { title: string; 
     </Wrap>
   )
 }
+
+export function ConfirmSheet({ title, text, confirm, onYes, onClose }: { title: string; text: string; confirm: string; onYes: () => void; onClose: () => void }) {
+  return (
+    <div className="sheet-wrap" onClick={onClose}>
+      <div className="sheet" onClick={e => e.stopPropagation()} role="alertdialog" aria-modal="true">
+        <div className="grab" />
+        <h3 className="sheet-title">{title}</h3>
+        <p className="sheet-sub" style={{ marginTop: 6 }}>{text}</p>
+        <div className="sheet-actions" style={{ marginTop: 18 }}>
+          <button className="btn ghost" onClick={onClose}>Cancelar</button>
+          <button className="btn primary danger-fill" style={{ flex: 1 }} onClick={() => { onYes(); onClose() }}>{confirm}</button>
+        </div>
+      </div>
+    </div>
+  )
+}

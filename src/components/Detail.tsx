@@ -7,6 +7,7 @@ import { saveRating } from '../lib/data'
 import { addToWatchlist, removeFromWatchlist, useWatchlist } from '../lib/extras'
 import { epKey, fmt, mediaKey, overallOf, seasonValue } from '../lib/scores'
 import RatingSheet from './RatingSheet'
+import { ConfirmSheet } from './Sheets'
 import { typeLabel } from './Home'
 import type { Mode, Detail as DetailT, Episode, MediaType, Person, Rating, Ratings } from '../lib/types'
 
@@ -71,6 +72,7 @@ export default function Detail({ type, id }: { type: MediaType; id: string }) {
   const [sheet, setSheet] = useState<Sheet | null>(null)
   const key = mediaKey(type, id)
   const watchlist = useWatchlist()
+  const [confirmDel, setConfirmDel] = useState(false)
   const saved = !!watchlist?.some(w => w.id === key)
 
   useEffect(() => { window.scrollTo(0, 0); getDetail(type, id).then(setD).catch(() => setErr(true)) }, [type, id])
@@ -115,7 +117,7 @@ export default function Detail({ type, id }: { type: MediaType; id: string }) {
     <div className="page detail">
       <div className="detail-top">
         <button className="back" onClick={goBack}>‹ Volver</button>
-        <button className={'later' + (saved ? ' on' : '')} onClick={() => (saved ? removeFromWatchlist(key) : addToWatchlist(d, user))}>
+        <button className={'later' + (saved ? ' on' : '')} onClick={() => (saved ? setConfirmDel(true) : addToWatchlist(d, user))}>
           {saved ? 'En pendientes · Quitar' : 'Apuntar para ver en otro momento'}
         </button>
       </div>
@@ -192,6 +194,7 @@ export default function Detail({ type, id }: { type: MediaType; id: string }) {
         </>
       )}
 
+      {confirmDel && <ConfirmSheet title="¿Seguro que quieres quitar la serie de pendientes?" text={d.title} confirm="Quitar" onYes={() => removeFromWatchlist(key)} onClose={() => setConfirmDel(false)} />}
       {sheet && sheetCfg && (
         <RatingSheet
           {...sheetCfg}
