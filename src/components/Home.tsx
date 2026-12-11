@@ -8,7 +8,7 @@ import Avatar from './Avatar'
 import ProfileSheet from './ProfileSheet'
 
 import { StatusSheet, SortSheet } from './Sheets'
-import { STATUS_LABEL, setStatus, useStatuses, useWatchlist } from '../lib/extras'
+import { STATUS_LABEL, setStatus, useStatuses, useWatchlist, useUnseen } from '../lib/extras'
 import type { FeedItem, SearchResult, SortKey, WatchStatus } from '../lib/types'
 
 export const typeLabel = (t: string) => (t === 'tv' ? 'Serie' : 'Película')
@@ -144,7 +144,7 @@ export default function Home() {
   const [sortOpen, setSortOpen] = useState(false)
   const [sort, setSort] = useState<SortKey>(() => (localStorage.getItem('sort') as SortKey) || 'recent')
   const pickSort = (k: SortKey) => { setSort(k); localStorage.setItem('sort', k) }
-  const pendingItems = useWatchlist()
+  const unseen = useUnseen(useWatchlist(), user.uid)
   return (
     <div className="page">
       <header className="topbar">
@@ -152,7 +152,7 @@ export default function Home() {
         <div className="top-actions">
           <a className="icon-circle" href="#/pending" aria-label="Pendientes de ver">
             <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 9h18v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9z" /><path d="M3 9l2-4.5h14L21 9" /><path d="M8.5 14.5s1.4-2.4 3.5-2.4 3.5 2.4 3.5 2.4-1.4 2.4-3.5 2.4-3.5-2.4-3.5-2.4z" /><circle cx="12" cy="14.5" r=".8" fill="currentColor" /></svg>
-            {!!pendingItems?.length && <span className="count mini">{pendingItems.length}</span>}
+            {unseen > 0 && <span className="notif" aria-label={`${unseen} nuevas`} />}
           </a>
           <button className="icon-circle" onClick={() => setSortOpen(true)} aria-label="Ordenar">
             <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M8 20V5M8 5L4.5 8.5M8 5l3.5 3.5" /><path d="M16 4v15M16 19l-3.5-3.5M16 19l3.5-3.5" /></svg>

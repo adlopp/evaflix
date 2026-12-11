@@ -1,10 +1,15 @@
+import { useEffect, useState } from 'react'
 import { useApp } from '../App'
-import { useWatchlist, removeFromWatchlist } from '../lib/extras'
+import { useWatchlist, removeFromWatchlist, markSeen } from '../lib/extras'
+import { ConfirmSheet } from './Sheets'
+import type { WatchItem } from '../lib/types'
 import { Poster, typeLabel } from './Home'
 
 export default function Pending() {
   const { user } = useApp()
   const items = useWatchlist()
+  const [del, setDel] = useState<WatchItem | null>(null)
+  useEffect(() => { if (items) markSeen(items) }, [items])
   return (
     <div className="page">
       <div className="detail-top"><button className="back" onClick={() => (history.length > 1 ? history.back() : (location.hash = ''))}>‹ Volver</button></div>
@@ -23,13 +28,14 @@ export default function Pending() {
                   <div className="dim sm" style={{ marginTop: 8 }}>Apuntada por {i.addedBy === user.uid ? 'ti' : i.addedByName}</div>
                 </div>
               </a>
-              <button className="dots" onClick={() => removeFromWatchlist(i.id)} aria-label="Quitar de pendientes">
+              <button className="dots" onClick={() => setDel(i)} aria-label="Quitar de pendientes">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
               </button>
             </li>
           ))}
         </ul>
       )}
+      {del && <ConfirmSheet title="¿Seguro que quieres quitar la serie de pendientes?" text={del.title} confirm="Quitar" onYes={() => removeFromWatchlist(del.id)} onClose={() => setDel(null)} />}
     </div>
   )
 }
