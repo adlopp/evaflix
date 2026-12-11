@@ -36,3 +36,10 @@ export function overallOf(type: MediaType, r?: Rating): { average: number | null
   if (!r) return { average: null, mode: null }
   return type === 'movie' ? { average: r.score ?? null, mode: 'movie' } : tvOverall(r)
 }
+
+// Media final entre las notas medias de todos los que han votado (hasta 2 decimales, ej. 9.75).
+export function finalAverage(vals: (number | null | undefined)[]): number | null {
+  const v = vals.filter((x): x is number => typeof x === 'number')
+  return v.length ? Math.round((v.reduce((a, b) => a + b, 0) / v.length) * 100) / 100 : null
+}
+export const fmtFinal = (v: number | null) => (v == null ? '—' : String(Number(v.toFixed(2))))

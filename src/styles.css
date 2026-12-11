@@ -283,3 +283,10 @@ h1, h2, h3, p { margin: 0; }
 /* Punto de estado en la línea de año, del mismo tamaño que el texto */
 .meta .sdot-btn { width: 20px; height: 16px; margin: -4px -4px -4px 0; }
 .meta .sdot-btn .sdot { width: 9px; height: 9px; }
+
+/* Media final bajo la portada */
+.poster-col { width: 60px; flex: none; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.final { display: flex; align-items: baseline; justify-content: center; gap: 2px; color: var(--gold-text); font-size: 16px; line-height: 1; white-space: nowrap; }
+.final b { font-weight: 700; letter-spacing: -0.02em; }
+.final .star { font-size: 12px; }
+.final-cell { border-color: rgba(229,169,60,.45); }
