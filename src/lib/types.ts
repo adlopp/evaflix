@@ -1,6 +1,6 @@
 export type MediaType = 'movie' | 'tv'
 export type Mode = 'episodes' | 'seasons'
-export interface Person { uid: string; displayName: string }
+export interface Person { uid: string; displayName: string; email?: string | null }
 
 export interface Rating {
   score?: number | null

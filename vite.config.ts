@@ -9,7 +9,7 @@ export default defineConfig({
     tailwindcss(),
     react(),
     VitePWA({
-      registerType: 'prompt',
+      registerType: 'autoUpdate',
       includeAssets: ['apple-touch-icon.png'],
       manifest: {
         name: 'Evaflix',
@@ -21,8 +21,8 @@ export default defineConfig({
         id: '/evaflix/',
         display: 'standalone',
         orientation: 'portrait',
-        background_color: '#0A0B0D',
-        theme_color: '#0A0B0D',
+        background_color: '#0B0C0F',
+        theme_color: '#0B0C0F',
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
