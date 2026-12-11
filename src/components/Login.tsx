@@ -3,7 +3,7 @@ import { signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfi
 import { auth } from '../lib/firebase'
 import { saveProfile } from '../lib/data'
 
-const toEmail = (u: string) => (u.includes('@') ? u.trim() : `${u.trim().toLowerCase().replace(/\s+/g, '')}@evaflix.app`)
+import { toEmail } from '../lib/account'
 const errMsg = (c: string) =>
   (({
     'auth/invalid-credential': 'Usuario o contraseña incorrectos.',
@@ -40,8 +40,9 @@ export default function Login() {
 
   return (
     <form className="center-screen login" onSubmit={submit}>
-      <h1 className="brand">Evaflix</h1>
-      <p className="muted">Puntuad juntos. Comparad después.</p>
+      <img className="app-icon" src={`${import.meta.env.BASE_URL}icon-192.png`} alt="" />
+      <h1 className="brand center">Evaflix</h1>
+      <p className="muted center">Puntuad juntos. Comparad después.</p>
       {mode === 'up' && (
         <input className="field" placeholder="Nombre visible (ej. Eva)" value={name} onChange={e => setName(e.target.value)} autoComplete="nickname" required />
       )}

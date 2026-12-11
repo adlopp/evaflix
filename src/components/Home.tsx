@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { collection, query, orderBy, limit, onSnapshot } from 'firebase/firestore'
-import { signOut } from 'firebase/auth'
-import { auth, db } from '../lib/firebase'
+import { db } from '../lib/firebase'
 import { useApp } from '../App'
 import { searchMulti, img } from '../lib/tmdb'
 import { fmt } from '../lib/scores'
-import UpdateButton from './UpdateButton'
+import Avatar from './Avatar'
+import ProfileSheet from './ProfileSheet'
 
 import type { FeedItem, SearchResult } from '../lib/types'
 
@@ -85,21 +85,20 @@ export default function Home() {
   const { user } = useApp()
   const [q, setQ] = useState('')
   const term = q.trim()
+  const [profile, setProfile] = useState(false)
   return (
     <div className="page">
       <header className="topbar">
         <h1 className="brand sm">Evaflix</h1>
-        <div className="who-bar">
-          <span className="muted">{user.displayName}</span>
-          <UpdateButton />
-          <button className="icon-btn" onClick={() => signOut(auth)} aria-label="Cerrar sesión">Salir</button>
-        </div>
+        <button className="avatar-btn" onClick={() => setProfile(true)} aria-label="Perfil"><Avatar name={user.displayName} /></button>
       </header>
       <div className="searchbar">
+        <svg className="s-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
         <input className="field search" type="search" placeholder="Buscar películas y series" value={q} onChange={e => setQ(e.target.value)} enterKeyHint="search" />
       </div>
       <h2 className="section">{term.length > 1 ? 'Resultados' : 'Últimas valoraciones'}</h2>
       {term.length > 1 ? <Results q={term} /> : <Feed />}
+      {profile && <ProfileSheet onClose={() => setProfile(false)} />}
     </div>
   )
 }

@@ -99,6 +99,7 @@ export default function Detail({ type, id }: { type: MediaType; id: string }) {
   if (err) return <div className="page"><button className="back" onClick={goBack}>‹ Volver</button><p className="error">No se pudo cargar la ficha.</p></div>
   if (!d) return <div className="page"><button className="back" onClick={goBack}>‹ Volver</button><div className="skel" style={{ height: 220 }} /></div>
 
+  const bySeason = cur.mode === 'seasons'
   const seasons = [...d.seasons.filter(s => s.n > 0), ...d.seasons.filter(s => s.n === 0)]
   const avgOf = (u: string) => overallOf(type, ratings[u]).average
   const sheetCfg = !sheet ? null : sheet.kind === 'movie'
@@ -154,7 +155,7 @@ export default function Detail({ type, id }: { type: MediaType; id: string }) {
               const isOpen = open === s.n
               return (
                 <li key={s.n} className="card season">
-                  <button className="season-head" onClick={() => setOpen(isOpen ? null : s.n)} aria-expanded={isOpen}>
+                  <button className="season-head" onClick={() => !bySeason && setOpen(isOpen ? null : s.n)} aria-expanded={isOpen} disabled={bySeason}>
                     <div className="grow">
                       <div className="title">{s.n === 0 ? 'Especiales' : `Temporada ${s.n}`}</div>
                       <div className="dim sm">{s.count} cap.</div>
@@ -164,13 +165,15 @@ export default function Detail({ type, id }: { type: MediaType; id: string }) {
                         <span key={p.uid} className="mini"><span className="who">{p.displayName}</span><b className="num gold">{fmt(seasonValue(ratings[p.uid], s.n))}</b></span>
                       ))}
                     </div>
-                    <span className={'chev' + (isOpen ? ' open' : '')}>›</span>
+                    {!bySeason && <span className={'chev' + (isOpen ? ' open' : '')}>›</span>}
                   </button>
-                  {isOpen && (
+                  {bySeason && (
                     <div className="season-body">
-                      <div className="dim sm lbl">Nota de la temporada completa</div>
                       <ScoreRow people={people} uid={user.uid} getValue={u => ratings[u]?.seasons?.[s.n] ?? null} onMine={() => setSheet({ kind: 'season', s: s.n })} label={`Puntuar temporada ${s.n}`} />
-                      <div className="dim sm lbl">Capítulos</div>
+                    </div>
+                  )}
+                  {!bySeason && isOpen && (
+                    <div className="season-body">
                       <Episodes tvId={d.id} s={s.n} people={people} user={user} ratings={ratings} onVote={e => setSheet({ kind: 'episode', ...e })} />
                     </div>
                   )}

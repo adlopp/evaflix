@@ -1,5 +1,5 @@
 import { useEffect, useState, createContext, useContext } from 'react'
-import { onAuthStateChanged } from 'firebase/auth'
+import { onAuthStateChanged, type User } from 'firebase/auth'
 import { collection, doc, getDoc, onSnapshot } from 'firebase/firestore'
 import { auth, db, tmdbConfigured as configured } from './lib/firebase'
 import { saveProfile } from './lib/data'
@@ -9,7 +9,7 @@ import Detail from './components/Detail'
 
 import type { MediaType, Person } from './lib/types'
 
-interface AppCtx { user: Person; people: Person[] }
+interface AppCtx { user: Person; people: Person[]; refresh: () => Promise<void> }
 const Ctx = createContext<AppCtx>(null as unknown as AppCtx)
 export const useApp = () => useContext(Ctx)
 
@@ -37,18 +37,24 @@ export default function App() {
   const [users, setUsers] = useState<Person[]>([])
   const hash = useHash()
 
+  async function loadUser(u: User | null) {
+    if (!u) return setUser(null)
+    let name = u.displayName
+    try {
+      const s = await getDoc(doc(db, 'users', u.uid))
+      if (s.exists()) name = s.data().displayName || name
+      else if (name) saveProfile(u.uid, name)
+    } catch {}
+    setUser({ uid: u.uid, displayName: name || (u.email || '').split('@')[0], email: u.email })
+  }
+  const refresh = async () => {
+    await auth.currentUser?.reload()
+    await loadUser(auth.currentUser)
+  }
+
   useEffect(() => {
     if (!configured) return
-    return onAuthStateChanged(auth, async u => {
-      if (!u) return setUser(null)
-      let name = u.displayName
-      try {
-        const s = await getDoc(doc(db, 'users', u.uid))
-        if (s.exists()) name = s.data().displayName || name
-        else if (name) saveProfile(u.uid, name)
-      } catch {}
-      setUser({ uid: u.uid, displayName: name || (u.email || '').split('@')[0] })
-    })
+    return onAuthStateChanged(auth, loadUser)
   }, [])
 
   useEffect(() => {
@@ -59,7 +65,7 @@ export default function App() {
   }, [user])
 
   if (!configured) return <Setup />
-  if (user === undefined) return <div className="center-screen"><h1 className="brand">Evaflix</h1></div>
+  if (user === undefined) return <div className="center-screen splash"><img className="app-icon" src={`${import.meta.env.BASE_URL}icon-192.png`} alt="" /></div>
   if (!user) return <Login />
 
   // Participantes: yo primero, luego el resto.
@@ -67,7 +73,7 @@ export default function App() {
   const m = hash.match(/^#\/(movie|tv)\/(\d+)/)
 
   return (
-    <Ctx.Provider value={{ user, people }}>
+    <Ctx.Provider value={{ user, people, refresh }}>
       {m ? <Detail key={m[1] + m[2]} type={m[1] as MediaType} id={m[2]} /> : <Home />}
     </Ctx.Provider>
   )
