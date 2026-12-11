@@ -23,6 +23,16 @@ function useHash() {
   return h
 }
 
+function Splash() {
+  return (
+    <div className="center-screen splash">
+      <img className="app-icon" src={`${import.meta.env.BASE_URL}icon-192.png`} alt="" />
+      <h1 className="brand center">Evaflix</h1>
+      <div className="spinner" role="status" aria-label="Cargando" />
+    </div>
+  )
+}
+
 function Setup() {
   return (
     <div className="center-screen">
@@ -65,7 +75,7 @@ export default function App() {
   }, [user])
 
   if (!configured) return <Setup />
-  if (user === undefined) return <div className="center-screen splash"><img className="app-icon" src={`${import.meta.env.BASE_URL}icon-192.png`} alt="" /></div>
+  if (user === undefined) return <Splash />
   if (!user) return <Login />
 
   // Participantes: yo primero, luego el resto.

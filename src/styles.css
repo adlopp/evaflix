@@ -207,3 +207,10 @@ h1, h2, h3, p { margin: 0; }
 :root[data-theme="light"] .badge { background: var(--tint); }
 :root[data-theme="light"] .skel { background: linear-gradient(90deg, #ECE9E3, #F6F4F0, #ECE9E3); background-size: 200% 100%; }
 .hero-content { color: #F0F1F3; }
+
+.center-screen { width: 100%; }
+.splash { align-items: center; justify-content: center; gap: 14px; text-align: center; }
+.splash .brand { margin: 0; }
+.spinner { width: 26px; height: 26px; margin-top: 10px; border-radius: 50%; border: 2.5px solid var(--line-c); border-top-color: var(--gold); animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation: spin 1.6s linear infinite !important; } }
