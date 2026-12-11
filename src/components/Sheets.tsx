@@ -71,3 +71,25 @@ export function ConfirmSheet({ title, text, confirm, onYes, onClose }: { title: 
     </div>
   )
 }
+
+const STATE_TEXT: Record<WatchStatus, string> = {
+  watching: 'La estás viendo ahora.',
+  waiting: 'Esperando a que salga más contenido.',
+  done: 'Ya la has visto entera.',
+}
+
+export function StateInfo({ title, status, onChange, onClose }: { title: string; status: WatchStatus; onChange: () => void; onClose: () => void }) {
+  return (
+    <div className="sheet-wrap center-pop" onClick={onClose}>
+      <div className="popup" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true">
+        <p className="sheet-sub">{title}</p>
+        <div className="pop-state"><span className={'sdot ' + status} /><b>{STATUS_LABEL[status]}</b></div>
+        <p className="sheet-sub">{STATE_TEXT[status]} Solo lo ves tú.</p>
+        <div className="sheet-actions" style={{ marginTop: 16 }}>
+          <button className="btn ghost" onClick={onChange}>Cambiar</button>
+          <button className="btn primary" style={{ flex: 1 }} onClick={onClose}>Vale</button>
+        </div>
+      </div>
+    </div>
+  )
+}

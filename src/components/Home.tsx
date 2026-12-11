@@ -7,7 +7,7 @@ import { fmt } from '../lib/scores'
 import Avatar from './Avatar'
 import ProfileSheet from './ProfileSheet'
 
-import { StatusSheet, SortSheet } from './Sheets'
+import { StatusSheet, SortSheet, StateInfo } from './Sheets'
 import { STATUS_LABEL, setStatus, useStatuses, useWatchlist, useUnseen } from '../lib/extras'
 import type { FeedItem, SearchResult, SortKey, WatchStatus } from '../lib/types'
 
@@ -36,7 +36,7 @@ function useLongPress(onLong: () => void) {
   }
 }
 
-function FeedCard({ i, status, onMenu }: { i: FeedItem; status?: WatchStatus; onMenu: () => void }) {
+function FeedCard({ i, status, onMenu, onInfo }: { i: FeedItem; status?: WatchStatus; onMenu: () => void; onInfo: () => void }) {
   const { user, people } = useApp()
   const lp = useLongPress(onMenu)
   const rows = people.filter(p => i.userScores[p.uid]).map(p => ({ ...i.userScores[p.uid], uid: p.uid, name: p.displayName }))
@@ -45,13 +45,19 @@ function FeedCard({ i, status, onMenu }: { i: FeedItem; status?: WatchStatus; on
       <a className="card-link" href={`#/${i.mediaType}/${i.tmdbId}`} draggable={false}>
         <Poster path={i.posterPath} title={i.title} />
         <div className="grow">
-          <div className="title">{i.title}</div>
+          <div className="title title-row">
+            <span>{i.title}</span>
+            {status && (
+              <span className="sdot-btn" role="button" tabIndex={0} aria-label={`Estado: ${STATUS_LABEL[status]}`} onClick={e => { e.preventDefault(); e.stopPropagation(); onInfo() }}>
+                <span className={'sdot ' + status} />
+              </span>
+            )}
+          </div>
           <div className="meta"><span className="badge">{typeLabel(i.mediaType)}</span>{i.releaseYear && <span className="num">{i.releaseYear}</span>}</div>
           <div className="scores">
             {rows.map(r => (
               <span key={r.uid} className="score-pill"><span className="who">{r.name}</span><b className="num gold">{fmt(r.average)}</b><span className="gold star">★</span></span>
             ))}
-            {status && <span className="score-pill status-dot" role="img" aria-label={STATUS_LABEL[status]}><span className={'sdot ' + status} /></span>}
           </div>
         </div>
       </a>
@@ -66,6 +72,7 @@ function Feed({ sort }: { sort: SortKey }) {
   const { user } = useApp()
   const [items, setItems] = useState<FeedItem[] | null>(null)
   const [menu, setMenu] = useState<FeedItem | null>(null)
+  const [info, setInfo] = useState<FeedItem | null>(null)
   const statuses = useStatuses(user.uid)
   useEffect(
     () =>
@@ -93,8 +100,9 @@ function Feed({ sort }: { sort: SortKey }) {
   return (
     <>
       <ul className="list">
-        {sorted.map(i => <FeedCard key={i.id} i={i} status={statuses[i.id]} onMenu={() => setMenu(i)} />)}
+        {sorted.map(i => <FeedCard key={i.id} i={i} status={statuses[i.id]} onMenu={() => setMenu(i)} onInfo={() => setInfo(i)} />)}
       </ul>
+      {info && statuses[info.id] && <StateInfo title={info.title} status={statuses[info.id]} onChange={() => { setMenu(info); setInfo(null) }} onClose={() => setInfo(null)} />}
       {menu && <StatusSheet title={menu.title} value={statuses[menu.id]} onClose={() => setMenu(null)} onPick={s => setStatus(user.uid, menu.id, s)} />}
     </>
   )
