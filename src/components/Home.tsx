@@ -5,6 +5,7 @@ import { auth, db } from '../lib/firebase'
 import { useApp } from '../App'
 import { searchMulti, img } from '../lib/tmdb'
 import { fmt } from '../lib/scores'
+import UpdateButton from './UpdateButton'
 
 import type { FeedItem, SearchResult } from '../lib/types'
 
@@ -90,6 +91,7 @@ export default function Home() {
         <h1 className="brand sm">Evaflix</h1>
         <div className="who-bar">
           <span className="muted">{user.displayName}</span>
+          <UpdateButton />
           <button className="icon-btn" onClick={() => signOut(auth)} aria-label="Cerrar sesión">Salir</button>
         </div>
       </header>

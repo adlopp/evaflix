@@ -31,7 +31,7 @@ h1, h2, h3, p { margin: 0; }
 .brand { font-size: 28px; font-weight: 700; letter-spacing: -0.03em; }
 .brand.sm { font-size: 19px; }
 .topbar { display: flex; justify-content: space-between; align-items: center; height: 44px; }
-.who-bar { display: flex; gap: 12px; align-items: center; font-size: 14px; }
+.who-bar { display: flex; gap: 8px; align-items: center; font-size: 14px; }
 .icon-btn { font-size: 13px; color: var(--dim); padding: 8px 10px; border: var(--line); border-radius: 10px; }
 
 .field { width: 100%; height: 50px; padding: 0 14px; background: var(--card); border: var(--line); border-radius: 12px; outline: none; font-size: 16px; }
@@ -124,3 +124,6 @@ h1, h2, h3, p { margin: 0; }
 @keyframes up { from { transform: translateY(40px); opacity: .6; } }
 @keyframes fade { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+.upd { position: relative; }
+.upd .dot { position: absolute; top: -3px; right: -3px; width: 9px; height: 9px; border-radius: 50%; background: var(--gold); border: 2px solid var(--bg); }
