@@ -7,7 +7,7 @@
     "dev": "vite --host",
     "build": "tsc && vite build",
     "preview": "vite preview --host",
-    "icons": "node scripts/make-icons.mjs",
+    "icons": "python scripts/make-logo.py",
     "deploy": "vite build && gh-pages -d dist"
   },
   "dependencies": {
