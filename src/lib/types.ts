@@ -26,8 +26,15 @@ export interface SearchResult { id: number; type: MediaType; title: string; year
 export interface UserScore { userName: string; average: number; mode: string }
 export interface FeedItem {
   id: string; tmdbId: number; mediaType: MediaType; title: string; posterPath: string | null
-  releaseYear: number | null; userScores: Record<string, UserScore>
+  releaseYear: number | null; userScores: Record<string, UserScore>; updatedAt?: { toMillis(): number } | null
 }
 
 export interface PendingEntry { uid: string; displayName: string; email: string; status: 'pending' | 'rejected' }
 export interface Member { uid: string; displayName: string; email: string }
+
+export type WatchStatus = 'watching' | 'waiting' | 'done'
+export type SortKey = 'rating-desc' | 'rating-asc' | 'recent' | 'oldest'
+export interface WatchItem {
+  id: string; tmdbId: number; mediaType: MediaType; title: string; posterPath: string | null
+  releaseYear: number | null; addedBy: string; addedByName: string
+}

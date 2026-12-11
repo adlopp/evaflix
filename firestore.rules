@@ -27,6 +27,16 @@ service cloud.firestore {
       allow read: if approved() || (signedIn() && request.auth.uid == uid);
       allow write: if approved() && request.auth.uid == uid;
       allow delete: if isAdmin();
+
+      // Estado de seguimiento: privado, solo su dueño lo lee y lo escribe.
+      match /status/{key} {
+        allow read, write: if approved() && request.auth.uid == uid;
+      }
+    }
+
+    // Pendientes de ver: lista compartida entre cuentas aprobadas.
+    match /watchlist/{itemId} {
+      allow read, write: if approved();
     }
 
     match /media_items/{itemId} {
