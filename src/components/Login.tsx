@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile } from 'firebase/auth'
 import { auth } from '../lib/firebase'
-import { saveProfile } from '../lib/data'
 
 import { toEmail } from '../lib/account'
 const errMsg = (c: string) =>
@@ -30,7 +29,6 @@ export default function Login() {
         const dn = name.trim() || login.trim()
         const c = await createUserWithEmailAndPassword(auth, toEmail(login), pass)
         await updateProfile(c.user, { displayName: dn })
-        await saveProfile(c.user.uid, dn)
         location.reload()
       }
     } catch (x: any) {

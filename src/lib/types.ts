@@ -28,3 +28,6 @@ export interface FeedItem {
   id: string; tmdbId: number; mediaType: MediaType; title: string; posterPath: string | null
   releaseYear: number | null; userScores: Record<string, UserScore>
 }
+
+export interface PendingEntry { uid: string; displayName: string; email: string; status: 'pending' | 'rejected' }
+export interface Member { uid: string; displayName: string; email: string }
