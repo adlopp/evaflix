@@ -6,6 +6,8 @@ import { toEmail, fromEmail } from '../lib/account'
 import { useApp } from '../App'
 import Avatar from './Avatar'
 import { applyTheme, getTheme } from '../lib/theme'
+import { gateEnabled } from '../lib/admin'
+import { approve, reject, revoke } from '../lib/access'
 
 function PassField({ value, onChange, placeholder, auto }: { value: string; onChange: (v: string) => void; placeholder: string; auto: string }) {
   const [show, setShow] = useState(false)
@@ -35,14 +37,15 @@ const errMsg = (c: string) =>
   }) as Record<string, string>)[c] || 'No se pudo guardar. Inténtalo de nuevo.'
 
 export default function ProfileSheet({ onClose }: { onClose: () => void }) {
-  const { user, refresh } = useApp()
-  const [view, setView] = useState<'menu' | 'edit' | 'logout'>('menu')
+  const { user, refresh, isAdmin, requests, members } = useApp()
+  const [view, setView] = useState<'menu' | 'edit' | 'logout' | 'admin'>('menu')
   const [name, setName] = useState(user.displayName)
   const [login, setLogin] = useState(fromEmail(user.email))
   const [newPass, setNewPass] = useState('')
   const [curPass, setCurPass] = useState('')
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
+  const pendingCount = requests.filter(r => r.status === 'pending').length
   const [light, setLight] = useState(getTheme() === 'light')
   const toggleTheme = () => { applyTheme(light ? 'dark' : 'light'); setLight(!light) }
 
@@ -85,8 +88,16 @@ export default function ProfileSheet({ onClose }: { onClose: () => void }) {
               <p className="sheet-sub">{fromEmail(user.email)}</p>
             </div>
             <button className="menu-item" onClick={() => setView('edit')}>Modificar datos<span className="chev">›</span></button>
+            {isAdmin && (
+              <button className="menu-item" onClick={() => setView('admin')}>
+                Solicitudes y miembros<span className="row-end">{pendingCount > 0 && <span className="count">{pendingCount}</span>}<span className="chev">›</span></span>
+              </button>
+            )}
             <button className="theme-row" onClick={toggleTheme} role="switch" aria-checked={light}>Modo claro<span className={'switch' + (light ? ' on' : '')} /></button>
             <button className="menu-item danger" onClick={() => setView('logout')}>Cerrar sesión</button>
+            {!gateEnabled && (
+              <p className="setup-id">ID de administrador (cópialo): <b>{user.uid}</b></p>
+            )}
             <button className="btn ghost wide" onClick={onClose}>Cerrar</button>
           </>
         )}
@@ -103,6 +114,28 @@ export default function ProfileSheet({ onClose }: { onClose: () => void }) {
               <button className="btn primary" disabled={busy}>{busy ? 'Guardando…' : 'Guardar'}</button>
             </div>
           </form>
+        )}
+        {view === 'admin' && (
+          <div className="form">
+            <h3 className="sheet-title">Solicitudes</h3>
+            {requests.length === 0 && <p className="muted center">No hay solicitudes.</p>}
+            {requests.map(r => (
+              <div key={r.uid} className="req">
+                <div className="grow"><div className="title">{r.displayName}</div><div className="dim sm">{fromEmail(r.email)}{r.status === 'rejected' ? ' · rechazada' : ''}</div></div>
+                {r.status === 'pending' && <button className="mini-btn" onClick={() => reject(r.uid)}>Rechazar</button>}
+                <button className="mini-btn on" onClick={() => approve(r)}>Aprobar</button>
+              </div>
+            ))}
+            <h3 className="sheet-title" style={{ marginTop: 10 }}>Miembros</h3>
+            {members.length === 0 && <p className="muted center">Aún no has aprobado a nadie.</p>}
+            {members.map(m => (
+              <div key={m.uid} className="req">
+                <div className="grow"><div className="title">{m.displayName}</div><div className="dim sm">{fromEmail(m.email)}</div></div>
+                <button className="mini-btn danger" onClick={() => { if (confirm(`¿Quitar el acceso a ${m.displayName}?`)) revoke(m) }}>Quitar acceso</button>
+              </div>
+            ))}
+            <button className="btn ghost" onClick={() => setView('menu')}>Atrás</button>
+          </div>
         )}
         {view === 'logout' && (
           <div className="profile-head">

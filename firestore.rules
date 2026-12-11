@@ -1,15 +1,39 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /users/{uid} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null && request.auth.uid == uid;
+
+    // Sustituye por tu UID (se ve en tu perfil de la app) — debe coincidir con src/lib/admin.ts
+    function isAdmin() { return request.auth != null && request.auth.uid == 'REEMPLAZA_CON_TU_UID'; }
+    function signedIn() { return request.auth != null; }
+    function approved() {
+      return isAdmin() || (signedIn() && exists(/databases/$(database)/documents/approved/$(request.auth.uid)));
     }
+
+    // Cuentas aprobadas: solo el administrador las gestiona; cada una puede leer la suya.
+    match /approved/{uid} {
+      allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
+      allow write: if isAdmin();
+    }
+
+    // Solicitudes: cada usuario crea la suya (siempre "pending"); el administrador decide.
+    match /pending/{uid} {
+      allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
+      allow create: if signedIn() && request.auth.uid == uid && request.resource.data.status == 'pending';
+      allow update: if isAdmin() || (signedIn() && request.auth.uid == uid && request.resource.data.status == resource.data.status);
+      allow delete: if isAdmin();
+    }
+
+    match /users/{uid} {
+      allow read: if approved() || (signedIn() && request.auth.uid == uid);
+      allow write: if approved() && request.auth.uid == uid;
+      allow delete: if isAdmin();
+    }
+
     match /media_items/{itemId} {
-      allow read, write: if request.auth != null;
+      allow read, write: if approved();
       match /ratings/{uid} {
-        allow read: if request.auth != null;
-        allow write: if request.auth != null && request.auth.uid == uid;
+        allow read: if approved();
+        allow write: if approved() && request.auth.uid == uid;
       }
     }
   }
