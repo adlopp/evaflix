@@ -3,7 +3,7 @@ import { collection, query, orderBy, limit, onSnapshot } from 'firebase/firestor
 import { db } from '../lib/firebase'
 import { useApp } from '../App'
 import { searchMulti, img } from '../lib/tmdb'
-import { fmt } from '../lib/scores'
+import { fmt, finalAverage, fmtFinal } from '../lib/scores'
 import Avatar from './Avatar'
 import ProfileSheet from './ProfileSheet'
 
@@ -39,11 +39,15 @@ function useLongPress(onLong: () => void) {
 function FeedCard({ i, status, onMenu, onInfo }: { i: FeedItem; status?: WatchStatus; onMenu: () => void; onInfo: () => void }) {
   const { user, people } = useApp()
   const lp = useLongPress(onMenu)
+  const final = finalAverage(Object.values(i.userScores).map(u => u.average))
   const rows = people.filter(p => i.userScores[p.uid]).map(p => ({ ...i.userScores[p.uid], uid: p.uid, name: p.displayName }))
   return (
     <li className="card row feed" {...lp}>
       <a className="card-link" href={`#/${i.mediaType}/${i.tmdbId}`} draggable={false}>
-        <Poster path={i.posterPath} title={i.title} />
+        <div className="poster-col">
+          <Poster path={i.posterPath} title={i.title} />
+          {final != null && <div className="final" aria-label={`Media final ${fmtFinal(final)}`}><b className="num">{fmtFinal(final)}</b><span className="star">★</span></div>}
+        </div>
         <div className="grow">
           <div className="title title-row">
             <span>{i.title}</span>

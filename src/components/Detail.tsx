@@ -5,7 +5,7 @@ import { useApp } from '../App'
 import { getDetail, getSeason, img } from '../lib/tmdb'
 import { saveRating } from '../lib/data'
 import { addToWatchlist, removeFromWatchlist, useWatchlist } from '../lib/extras'
-import { epKey, fmt, mediaKey, overallOf, seasonValue } from '../lib/scores'
+import { epKey, fmt, finalAverage, fmtFinal, mediaKey, overallOf, seasonValue } from '../lib/scores'
 import RatingSheet from './RatingSheet'
 import { ConfirmSheet } from './Sheets'
 import { typeLabel } from './Home'
@@ -146,6 +146,12 @@ export default function Detail({ type, id }: { type: MediaType; id: string }) {
             <b className="num big gold">{fmt(avgOf(p.uid))}</b>
           </div>
         ))}
+        {people.filter(p => avgOf(p.uid) != null).length > 0 && (
+          <div className="cmp final-cell">
+            <span className="who">Media final</span>
+            <b className="num big gold">{fmtFinal(finalAverage(people.map(p => avgOf(p.uid))))}<span className="star"> ★</span></b>
+          </div>
+        )}
       </div>
 
       {type === 'movie' ? (
