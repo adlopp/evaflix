@@ -1,0 +1,43 @@
+import { useEffect, useState } from 'react'
+import { collection, deleteDoc, doc, onSnapshot, serverTimestamp, setDoc } from 'firebase/firestore'
+import { db } from './firebase'
+import { mediaKey } from './scores'
+import type { Detail, Person, WatchItem, WatchStatus } from './types'
+
+// Pendientes: lista compartida por todos.
+export function useWatchlist() {
+  const [items, setItems] = useState<WatchItem[] | null>(null)
+  useEffect(
+    () =>
+      onSnapshot(collection(db, 'watchlist'), s =>
+        setItems(
+          s.docs
+            .map(d => ({ id: d.id, ...(d.data({ serverTimestamps: 'estimate' }) as object) }) as WatchItem & { addedAt?: { toMillis(): number } })
+            .sort((a, b) => (b.addedAt?.toMillis() ?? 0) - (a.addedAt?.toMillis() ?? 0)),
+        ),
+      ),
+    [],
+  )
+  return items
+}
+
+export const addToWatchlist = (d: Detail, user: Person) =>
+  setDoc(doc(db, 'watchlist', mediaKey(d.type, d.id)), {
+    tmdbId: d.id, mediaType: d.type, title: d.title, posterPath: d.poster, releaseYear: d.year,
+    addedBy: user.uid, addedByName: user.displayName, addedAt: serverTimestamp(),
+  })
+export const removeFromWatchlist = (key: string) => deleteDoc(doc(db, 'watchlist', key))
+
+// Estado de seguimiento: privado, solo lo ve quien lo marca.
+export function useStatuses(uid: string) {
+  const [map, setMap] = useState<Record<string, WatchStatus>>({})
+  useEffect(
+    () => onSnapshot(collection(db, 'users', uid, 'status'), s => setMap(Object.fromEntries(s.docs.map(d => [d.id, d.data().status as WatchStatus])))),
+    [uid],
+  )
+  return map
+}
+export const setStatus = (uid: string, key: string, status: WatchStatus | null) =>
+  status ? setDoc(doc(db, 'users', uid, 'status', key), { status, updatedAt: serverTimestamp() }) : deleteDoc(doc(db, 'users', uid, 'status', key))
+
+export const STATUS_LABEL: Record<WatchStatus, string> = { watching: 'Viendo', waiting: 'Esperando más contenido', done: 'Visto' }

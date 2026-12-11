@@ -4,6 +4,7 @@ import { db } from '../lib/firebase'
 import { useApp } from '../App'
 import { getDetail, getSeason, img } from '../lib/tmdb'
 import { saveRating } from '../lib/data'
+import { addToWatchlist, removeFromWatchlist, useWatchlist } from '../lib/extras'
 import { epKey, fmt, mediaKey, overallOf, seasonValue } from '../lib/scores'
 import RatingSheet from './RatingSheet'
 import { typeLabel } from './Home'
@@ -69,6 +70,8 @@ export default function Detail({ type, id }: { type: MediaType; id: string }) {
   const [open, setOpen] = useState<number | null>(null)
   const [sheet, setSheet] = useState<Sheet | null>(null)
   const key = mediaKey(type, id)
+  const watchlist = useWatchlist()
+  const saved = !!watchlist?.some(w => w.id === key)
 
   useEffect(() => { window.scrollTo(0, 0); getDetail(type, id).then(setD).catch(() => setErr(true)) }, [type, id])
   useEffect(
@@ -110,7 +113,12 @@ export default function Detail({ type, id }: { type: MediaType; id: string }) {
 
   return (
     <div className="page detail">
-      <button className="back" onClick={goBack}>‹ Volver</button>
+      <div className="detail-top">
+        <button className="back" onClick={goBack}>‹ Volver</button>
+        <button className={'later' + (saved ? ' on' : '')} onClick={() => (saved ? removeFromWatchlist(key) : addToWatchlist(d, user))}>
+          {saved ? 'En pendientes · Quitar' : 'Apuntar para ver en otro momento'}
+        </button>
+      </div>
       <div className="hero">
         {d.backdrop && <img className="hero-img" src={img(d.backdrop, 'w780')} alt="" />}
         <div className="hero-shade" />

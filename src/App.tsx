@@ -8,6 +8,7 @@ import { ensurePending } from './lib/access'
 import Login from './components/Login'
 import Home from './components/Home'
 import Detail from './components/Detail'
+import Pending from './components/Pending'
 
 import type { MediaType, Member, PendingEntry, Person } from './lib/types'
 
@@ -155,7 +156,7 @@ export default function App() {
 
   return (
     <Ctx.Provider value={{ user, people, refresh, isAdmin, requests, members }}>
-      {m ? <Detail key={m[1] + m[2]} type={m[1] as MediaType} id={m[2]} /> : <Home />}
+      {hash === '#/pending' ? <Pending /> : m ? <Detail key={m[1] + m[2]} type={m[1] as MediaType} id={m[2]} /> : <Home />}
     </Ctx.Provider>
   )
 }
