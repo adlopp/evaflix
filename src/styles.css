@@ -274,3 +274,8 @@ h1, h2, h3, p { margin: 0; }
 .popup { width: 100%; max-width: 340px; background: var(--card); border: var(--line); border-radius: 22px; padding: 22px 20px 18px; text-align: center; animation: up .16s ease-out; }
 .pop-state { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 8px 0 6px; font-size: 19px; }
 .pop-state .sdot { width: 14px; height: 14px; }
+
+/* Botón de pendientes: solo texto, igual que "Volver" */
+.later { max-width: none; min-height: 44px; padding: 0 0 0 6px; border: 0; background: none; border-radius: 0; font-size: 15px; font-weight: 500; line-height: 1.4; color: var(--dim); text-align: right; white-space: nowrap; }
+.later:active { background: none; opacity: .6; }
+.later.on { color: var(--st-watching); border: 0; }
