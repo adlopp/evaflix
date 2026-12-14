@@ -56,7 +56,7 @@ function FeedCard({ i, status, onMenu, onInfo }: { i: FeedItem; status?: WatchSt
           <div className="meta"><span className="badge">{typeLabel(i.mediaType)}</span>{i.releaseYear && <span className="num">{i.releaseYear}</span>}
           {status && (
             <span className="sdot-btn" role="button" tabIndex={0} aria-label={`Estado: ${STATUS_LABEL[status]}`} onClick={e => { e.preventDefault(); e.stopPropagation(); onInfo() }}>
-              <span className={'sdot ' + status} />
+              <span className={'sword ' + status}>{{ watching: 'Viendo', waiting: 'Esperando', done: 'Visto' }[status]}</span>
             </span>
           )}
           </div>

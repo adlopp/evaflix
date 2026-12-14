@@ -293,6 +293,12 @@ h1, h2, h3, p { margin: 0; }
 
 /* Selector Series / Películas junto al título */
 .type-select { display: inline-flex; align-items: center; gap: 6px; margin-left: 2px; }
-.type-select select { appearance: none; -webkit-appearance: none; border: 0; outline: none; font: inherit; letter-spacing: inherit; text-transform: uppercase; color: var(--gold-text); cursor: pointer; padding: 6px 16px 6px 0; margin: -6px 0; background: linear-gradient(45deg, transparent 50%, currentColor 50%) right 5px center / 5px 5px no-repeat, linear-gradient(-45deg, transparent 50%, currentColor 50%) right 0 center / 5px 5px no-repeat; }
-.type-select select:focus-visible { outline: 2px solid var(--gold); border-radius: 4px; }
-.type-select option { background: var(--card); color: var(--text); text-transform: none; }
+.ts-box { position: relative; display: inline-flex; align-items: center; gap: 6px; color: var(--gold-text); }
+.ts-arrow { border-left: 4px solid transparent; border-right: 4px solid transparent; border-top: 5px solid currentColor; }
+.type-select select { position: absolute; inset: -8px -4px; width: calc(100% + 8px); height: calc(100% + 16px); opacity: 0; border: 0; outline: none; appearance: none; -webkit-appearance: none; cursor: pointer; font-size: 16px; }
+.type-select option { background: var(--card); color: var(--text); }
+
+/* Estado como palabra en la tarjeta (el selector y su aviso siguen con punto) */
+.meta .sdot-btn { width: auto; }
+.sword { font-size: 12.5px; font-weight: 600; line-height: 1; }
+.sword.watching { color: var(--st-watching); } .sword.waiting { color: var(--st-waiting); } .sword.done { color: var(--st-done); }
