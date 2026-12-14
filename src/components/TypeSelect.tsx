@@ -12,10 +12,14 @@ export default function TypeSelect({ value, onChange, news }: { value: MediaType
   return (
     <span className="type-select">
       <span aria-hidden="true">—</span>
-      <select value={value} onChange={e => onChange(e.target.value as MediaType)} aria-label="Ver series o películas">
-        <option value="tv">{label('tv', 'Series')}</option>
-        <option value="movie">{label('movie', 'Películas')}</option>
-      </select>
+      <span className="ts-box">
+        <span aria-hidden="true">{value === 'tv' ? 'Series' : 'Películas'}</span>
+        <i className="ts-arrow" aria-hidden="true" />
+        <select value={value} onChange={e => onChange(e.target.value as MediaType)} aria-label="Ver series o películas">
+          <option value="tv">{label('tv', 'Series')}</option>
+          <option value="movie">{label('movie', 'Películas')}</option>
+        </select>
+      </span>
     </span>
   )
 }
