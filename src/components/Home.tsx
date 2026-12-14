@@ -5,11 +5,12 @@ import { useApp } from '../App'
 import { searchMulti, img } from '../lib/tmdb'
 import { fmt, finalAverage, fmtFinal } from '../lib/scores'
 import Avatar from './Avatar'
+import TypeSelect, { useTypeFilter } from './TypeSelect'
 import ProfileSheet from './ProfileSheet'
 
 import { StatusSheet, SortSheet, StateInfo } from './Sheets'
 import { STATUS_LABEL, setStatus, useStatuses, useWatchlist, useUnseen } from '../lib/extras'
-import type { FeedItem, SearchResult, SortKey, WatchStatus } from '../lib/types'
+import type { FeedItem, MediaType, SearchResult, SortKey, WatchStatus } from '../lib/types'
 
 export const typeLabel = (t: string) => (t === 'tv' ? 'Serie' : 'Película')
 
@@ -73,7 +74,7 @@ function FeedCard({ i, status, onMenu, onInfo }: { i: FeedItem; status?: WatchSt
   )
 }
 
-function Feed({ sort }: { sort: SortKey }) {
+function Feed({ sort, type }: { sort: SortKey; type: MediaType }) {
   const { user } = useApp()
   const [items, setItems] = useState<FeedItem[] | null>(null)
   const [menu, setMenu] = useState<FeedItem | null>(null)
@@ -90,7 +91,7 @@ function Feed({ sort }: { sort: SortKey }) {
     if (!items) return null
     const ms = (i: FeedItem) => i.updatedAt?.toMillis?.() ?? 0
     const mine = (i: FeedItem) => i.userScores[user.uid]?.average ?? null
-    return [...items].sort((a, b) => {
+    return items.filter(i => i.mediaType === type).sort((a, b) => {
       if (sort === 'recent') return ms(b) - ms(a)
       if (sort === 'oldest') return ms(a) - ms(b)
       const x = mine(a), y = mine(b)
@@ -99,9 +100,9 @@ function Feed({ sort }: { sort: SortKey }) {
       if (y == null) return -1
       return (sort === 'rating-desc' ? y - x : x - y) || ms(b) - ms(a)
     })
-  }, [items, sort, user.uid])
+  }, [items, sort, type, user.uid])
   if (!sorted) return <div className="skel-list">{[0, 1, 2, 3].map(i => <div key={i} className="skel" />)}</div>
-  if (!sorted.length) return <p className="muted empty">Aún no hay valoraciones. Busca algo y puntúalo.</p>
+  if (!sorted.length) return <p className="muted empty">Aún no hay {type === 'tv' ? 'series' : 'películas'} valoradas. Busca algo y puntúalo.</p>
   return (
     <>
       <ul className="list">
@@ -155,6 +156,7 @@ export default function Home() {
   const term = q.trim()
   const [profile, setProfile] = useState(false)
   const [sortOpen, setSortOpen] = useState(false)
+  const [type, setType] = useTypeFilter('homeType')
   const [sort, setSort] = useState<SortKey>(() => (localStorage.getItem('sort') as SortKey) || 'recent')
   const pickSort = (k: SortKey) => { setSort(k); localStorage.setItem('sort', k) }
   const unseen = useUnseen(useWatchlist(), user.uid)
@@ -178,8 +180,8 @@ export default function Home() {
         <svg className="s-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
         <input className="field search" type="search" placeholder="Buscar películas y series" value={q} onChange={e => setQ(e.target.value)} enterKeyHint="search" />
       </div>
-      <h2 className="section">{term.length > 1 ? 'Resultados' : TITLE[sort]}</h2>
-      {term.length > 1 ? <Results q={term} /> : <Feed sort={sort} />}
+      <h2 className="section">{term.length > 1 ? 'Resultados' : <>{TITLE[sort]} <TypeSelect value={type} onChange={setType} /></>}</h2>
+      {term.length > 1 ? <Results q={term} /> : <Feed sort={sort} type={type} />}
       {sortOpen && <SortSheet value={sort} onPick={pickSort} onClose={() => setSortOpen(false)} />}
       {profile && <ProfileSheet onClose={() => setProfile(false)} />}
     </div>

@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
-import { collection, onSnapshot } from 'firebase/firestore'
+import { collection, doc, getDoc, onSnapshot, setDoc } from 'firebase/firestore'
 import { db } from '../lib/firebase'
 import { useApp } from '../App'
 import { getDetail, getSeason, img } from '../lib/tmdb'
 import { saveRating } from '../lib/data'
 import { addToWatchlist, removeFromWatchlist, useWatchlist } from '../lib/extras'
-import { epKey, fmt, finalAverage, fmtFinal, mediaKey, overallOf, seasonValue } from '../lib/scores'
+import { epKey, epScores, fmt, finalAverage, fmtFinal, mediaKey, overallOf, seasonValue } from '../lib/scores'
 import RatingSheet from './RatingSheet'
 import { ConfirmSheet } from './Sheets'
 import { typeLabel } from './Home'
@@ -74,6 +74,21 @@ export default function Detail({ type, id }: { type: MediaType; id: string }) {
   const watchlist = useWatchlist()
   const [confirmDel, setConfirmDel] = useState(false)
   const saved = !!watchlist?.some(w => w.id === key)
+  const [replace, setReplace] = useState<{ title: string; text: string; then: Sheet } | null>(null)
+
+  // Pone al día el resumen de la portada si se calculó con la regla anterior (no cambia el orden de recientes).
+  useEffect(() => {
+    if (type !== 'tv') return
+    const ref = doc(db, 'media_items', key)
+    Promise.all([getDoc(ref), getDoc(doc(db, 'media_items', key, 'ratings', user.uid))])
+      .then(([m, r]) => {
+        const old = m.data()?.userScores?.[user.uid]
+        const now = overallOf('tv', r.data())
+        if (old && now.average != null && old.average !== now.average)
+          return setDoc(ref, { userScores: { [user.uid]: { average: now.average, mode: now.mode } } }, { merge: true })
+      })
+      .catch(() => {})
+  }, [key, user.uid])
 
   useEffect(() => { window.scrollTo(0, 0); getDetail(type, id).then(setD).catch(() => setErr(true)) }, [type, id])
   useEffect(
@@ -86,18 +101,46 @@ export default function Detail({ type, id }: { type: MediaType; id: string }) {
   const cur: Rating = useMemo(() => ({ ...base, ...(mine || {}) }), [mine, type])
   const commit = (next: Rating) => saveRating({ user, detail: d!, next }).catch(() => alert('No se pudo guardar. Se reintentará al volver la conexión.'))
 
-  function putMap(field: 'seasons' | 'episodes', k: string | number, v: number | null, mode: Rating['mode']) {
-    const m: Record<string, number> = { ...(cur[field] || {}) }
-    if (v == null) delete m[k]; else m[k] = v
+  // Una temporada solo tiene un tipo de nota: al guardar uno se borra el otro.
+  function putScore(s: number, ep: string | null, v: number | null) {
+    const seasons: Record<string, number> = { ...(cur.seasons || {}) }
+    const episodes: Record<string, number> = { ...(cur.episodes || {}) }
+    const target = ep ? episodes : seasons
+    const k = ep ?? String(s)
+    if (v == null) delete target[k]
+    else {
+      target[k] = v
+      if (ep) delete seasons[s]
+      else Object.keys(episodes).filter(e => e.startsWith(`${s}x`)).forEach(e => delete episodes[e])
+    }
     const { updatedAt, ...rest } = cur
-    commit({ ...rest, [field]: m, mode })
+    commit({ ...rest, seasons, episodes, mode: ep ? 'episodes' : 'seasons' })
+  }
+  function voteSeason(s: number) {
+    const n = epScores(cur, s).length
+    const next: Sheet = { kind: 'season', s }
+    if (!n) return setSheet(next)
+    setReplace({
+      title: 'Se borrarán las notas de los capítulos',
+      text: `Has puntuado ${n} ${n === 1 ? 'capítulo' : 'capítulos'} de la temporada ${s}. Si pones una nota a la temporada entera, al guardarla se perderán esas notas.`,
+      then: next,
+    })
+  }
+  function voteEpisode(e: { k: string; s: number; n: number; name: string }) {
+    const next: Sheet = { kind: 'episode', ...e }
+    if (cur.seasons?.[e.s] == null || epScores(cur, e.s).length) return setSheet(next)
+    setReplace({
+      title: 'Se borrará la nota de la temporada',
+      text: `Has puntuado la temporada ${e.s} entera. Si puntúas capítulos, al guardar se perderá esa nota y la temporada tendrá la media de los capítulos.`,
+      then: next,
+    })
   }
   const saveSheet = (v: number | null) => {
     const t = sheet!
     setSheet(null)
     if (t.kind === 'movie') { const { updatedAt, ...r } = cur; commit(v == null ? { ...r, score: null } : { ...r, score: v }) }
-    else if (t.kind === 'season') putMap('seasons', t.s, v, 'seasons')
-    else putMap('episodes', t.k, v, 'episodes')
+    else if (t.kind === 'season') putScore(t.s, null, v)
+    else putScore(t.s, t.k, v)
   }
   const setMode = (m: Rating['mode']) => { const { updatedAt, ...r } = cur; commit({ ...r, mode: m }) }
 
@@ -163,7 +206,7 @@ export default function Detail({ type, id }: { type: MediaType; id: string }) {
               <button key={m} role="tab" aria-selected={cur.mode === m} className={cur.mode === m ? 'on' : ''} onClick={() => setMode(m as Mode)}>{l}</button>
             ))}
           </div>
-          <p className="hint">{cur.mode === 'seasons' ? 'Tu media global es la media de las temporadas que has puntuado.' : 'Tu media global es la media de los capítulos que has puntuado.'}</p>
+          <p className="hint">Cada temporada se puntúa entera o por capítulos, no de las dos formas.</p>
 
           <h2 className="section">Temporadas</h2>
           <ul className="list">
@@ -185,12 +228,13 @@ export default function Detail({ type, id }: { type: MediaType; id: string }) {
                   </button>
                   {bySeason && (
                     <div className="season-body">
-                      <ScoreRow people={people} uid={user.uid} getValue={u => ratings[u]?.seasons?.[s.n] ?? null} onMine={() => setSheet({ kind: 'season', s: s.n })} label={`Puntuar temporada ${s.n}`} />
+                      <ScoreRow people={people} uid={user.uid} getValue={u => seasonValue(ratings[u], s.n)} onMine={() => voteSeason(s.n)} label={`Puntuar temporada ${s.n}`} />
+                      {epScores(cur, s.n).length > 0 && <p className="hint">🔒 Puntuada por capítulos: tu nota es su media.</p>}
                     </div>
                   )}
                   {!bySeason && isOpen && (
                     <div className="season-body">
-                      <Episodes tvId={d.id} s={s.n} people={people} user={user} ratings={ratings} onVote={e => setSheet({ kind: 'episode', ...e })} />
+                      <Episodes tvId={d.id} s={s.n} people={people} user={user} ratings={ratings} onVote={voteEpisode} />
                     </div>
                   )}
                 </li>
@@ -201,6 +245,7 @@ export default function Detail({ type, id }: { type: MediaType; id: string }) {
       )}
 
       {confirmDel && <ConfirmSheet title="¿Seguro que quieres quitar la serie de pendientes?" text={d.title} confirm="Quitar" onYes={() => removeFromWatchlist(key)} onClose={() => setConfirmDel(false)} />}
+      {replace && <ConfirmSheet title={replace.title} text={replace.text} confirm="Continuar" onYes={() => setSheet(replace.then)} onClose={() => setReplace(null)} />}
       {sheet && sheetCfg && (
         <RatingSheet
           {...sheetCfg}

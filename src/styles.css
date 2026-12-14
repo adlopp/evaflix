@@ -290,3 +290,9 @@ h1, h2, h3, p { margin: 0; }
 .final b { font-weight: 700; letter-spacing: -0.02em; }
 .final .star { font-size: 12px; }
 .final-cell { border-color: rgba(229,169,60,.45); }
+
+/* Selector Series / Películas junto al título */
+.type-select { display: inline-flex; align-items: center; gap: 6px; margin-left: 2px; }
+.type-select select { appearance: none; -webkit-appearance: none; border: 0; outline: none; font: inherit; letter-spacing: inherit; text-transform: uppercase; color: var(--gold-text); cursor: pointer; padding: 6px 16px 6px 0; margin: -6px 0; background: linear-gradient(45deg, transparent 50%, currentColor 50%) right 5px center / 5px 5px no-repeat, linear-gradient(-45deg, transparent 50%, currentColor 50%) right 0 center / 5px 5px no-repeat; }
+.type-select select:focus-visible { outline: 2px solid var(--gold); border-radius: 4px; }
+.type-select option { background: var(--card); color: var(--text); text-transform: none; }
