@@ -45,8 +45,12 @@ export const STATUS_LABEL: Record<WatchStatus, string> = { watching: 'Viendo', w
 // Aviso de novedades en Pendientes: puntito rojo con lo apuntado por otros que aún no has visto.
 const SEEN_KEY = 'pendingSeen'
 const readSeen = () => new Set<string>(JSON.parse(localStorage.getItem(SEEN_KEY) || '[]'))
+export const unseenOf = (items: WatchItem[]) => {
+  const seen = readSeen()
+  return items.filter(i => !seen.has(i.id))
+}
 export function markSeen(items: WatchItem[]) {
-  localStorage.setItem(SEEN_KEY, JSON.stringify(items.map(i => i.id)))
+  localStorage.setItem(SEEN_KEY, JSON.stringify([...new Set([...readSeen(), ...items.map(i => i.id)])]))
   dispatchEvent(new Event('pending-seen'))
 }
 export function useUnseen(items: WatchItem[] | null, uid: string) {
@@ -56,7 +60,5 @@ export function useUnseen(items: WatchItem[] | null, uid: string) {
     addEventListener('pending-seen', f)
     return () => removeEventListener('pending-seen', f)
   }, [])
-  if (!items) return 0
-  const seen = readSeen()
-  return items.filter(i => !seen.has(i.id)).length
+  return items ? unseenOf(items).length : 0
 }

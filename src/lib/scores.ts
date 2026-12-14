@@ -15,21 +15,21 @@ export function epScores(r: Rating | undefined, s: number | string) {
   return Object.entries(r?.episodes || {}).filter(([k]) => k.startsWith(pre)).map(([, v]) => v)
 }
 
-// Nota de una temporada según el modo del usuario, con respaldo en la otra fuente.
+// Cada temporada tiene una sola nota: la media de sus capítulos o, si no hay, la de la temporada entera.
 export function seasonValue(r: Rating | undefined, s: number | string) {
   if (!r) return null
-  const direct = r.seasons?.[s] ?? null
-  const eps = mean(epScores(r, s))
-  return r.mode === 'seasons' ? direct ?? eps : eps ?? direct
+  return mean(epScores(r, s)) ?? r.seasons?.[s] ?? null
 }
 
 // { average, mode } de un usuario para una serie.
 export function tvOverall(r?: Rating): { average: number | null; mode: Mode } {
   if (!r) return { average: null, mode: 'episodes' }
-  const fromEps = mean(Object.values(r.episodes || {}))
-  const fromSeasons = mean(Object.values(r.seasons || {}))
-  if (r.mode === 'seasons') return fromSeasons != null ? { average: fromSeasons, mode: 'seasons' } : { average: fromEps, mode: 'episodes' }
-  return fromEps != null ? { average: fromEps, mode: 'episodes' } : { average: fromSeasons, mode: 'seasons' }
+  const byEpisodes = [...new Set(Object.keys(r.episodes || {}).map(k => k.split('x')[0]))]
+  const whole = Object.entries(r.seasons || {}).filter(([s]) => !byEpisodes.includes(s)).map(([, v]) => v)
+  // Solo capítulos: media de todos los capítulos.
+  if (!whole.length) return { average: mean(Object.values(r.episodes || {})), mode: 'episodes' }
+  // Con temporadas enteras: cada temporada pesa lo mismo, se haya puntuado como se haya puntuado.
+  return { average: mean([...whole, ...byEpisodes.map(s => mean(epScores(r, s))!)]), mode: 'seasons' }
 }
 
 export function overallOf(type: MediaType, r?: Rating): { average: number | null; mode: string | null } {
