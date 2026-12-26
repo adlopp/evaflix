@@ -8,7 +8,8 @@ import { addToWatchlist, removeFromWatchlist, useWatchlist } from '../lib/extras
 import { epKey, epScores, fmt, finalAverage, fmtFinal, mediaKey, overallOf, seasonValue } from '../lib/scores'
 import RatingSheet from './RatingSheet'
 import { ConfirmSheet } from './Sheets'
-import { typeLabel } from './Home'
+import { typeLabel } from './Media'
+import { Chevron, LockIcon } from './Icons'
 import type { Mode, Detail as DetailT, Episode, MediaType, Person, Rating, Ratings } from '../lib/types'
 
 const goBack = () => (history.length > 1 ? history.back() : (location.hash = ''))
@@ -19,14 +20,14 @@ function ScoreRow({ people, uid, getValue, onMine, label }: { people: Person[]; 
     <div className="vote-row">
       {people.map(p =>
         p.uid === uid ? (
-          <button key={p.uid} className={'vote mine' + (getValue(p.uid) == null ? ' empty' : '')} onClick={onMine} aria-label={label}>
+          <button key={p.uid} className="vote mine" onClick={onMine} aria-label={label}>
             <span className="who">{p.displayName}</span>
-            <b className="num">{getValue(p.uid) == null ? 'Puntuar' : fmt(getValue(p.uid))}</b>
+            {getValue(p.uid) == null ? <span className="cta">Puntuar</span> : <b className="val">{fmt(getValue(p.uid))}</b>}
           </button>
         ) : (
           <span key={p.uid} className="vote">
             <span className="who">{p.displayName}</span>
-            <b className="num">{fmt(getValue(p.uid))}</b>
+            <b className="val">{fmt(getValue(p.uid))}</b>
           </span>
         ),
       )}
@@ -37,8 +38,8 @@ function ScoreRow({ people, uid, getValue, onMine, label }: { people: Person[]; 
 function Episodes({ tvId, s, people, user, ratings, onVote }: { tvId: number; s: number; people: Person[]; user: Person; ratings: Ratings; onVote: (e: { k: string; s: number; n: number; name: string }) => void }) {
   const [eps, setEps] = useState<Episode[] | null>(null)
   useEffect(() => { getSeason(tvId, s).then(setEps).catch(() => setEps([])) }, [tvId, s])
-  if (!eps) return <div className="skel" style={{ height: 120 }} />
-  if (!eps.length) return <p className="muted empty">Sin capítulos disponibles.</p>
+  if (!eps) return <div role="status" aria-label="Cargando">{[0, 1, 2].map(i => <div key={i} className="ep ep-head"><div className="still sk" /><div className="grow"><div className="sk sk-line" style={{ width: '70%' }} /><div className="sk sk-line" style={{ width: '30%' }} /></div></div>)}</div>
+  if (!eps.length) return <p className="hint">Sin capítulos disponibles.</p>
   return (
     <ul className="eps">
       {eps.map(e => {
@@ -46,9 +47,9 @@ function Episodes({ tvId, s, people, user, ratings, onVote }: { tvId: number; s:
         return (
           <li key={e.n} className="ep">
             <div className="ep-head">
-              {e.still ? <img className="still" src={img(e.still, 'w300')} alt="" loading="lazy" width="112" height="63" /> : <div className="still ph" />}
+              {e.still ? <img className="still" src={img(e.still, 'w300')} alt="" loading="lazy" decoding="async" width="300" height="169" /> : <div className="still" />}
               <div className="grow">
-                <div className="ep-title"><span className="num dim">{k}</span> {e.name}</div>
+                <div className="ep-title"><span className="num dim">{e.n}</span> {e.name}</div>
                 {e.runtime && <div className="dim sm num">{e.runtime} min</div>}
               </div>
             </div>
@@ -73,6 +74,8 @@ export default function Detail({ type, id }: { type: MediaType; id: string }) {
   const key = mediaKey(type, id)
   const watchlist = useWatchlist()
   const [confirmDel, setConfirmDel] = useState(false)
+  const [view, setView] = useState<Mode | null>(null)
+  const [full, setFull] = useState(false)
   const saved = !!watchlist?.some(w => w.id === key)
   const [replace, setReplace] = useState<{ title: string; text: string; then: Sheet } | null>(null)
 
@@ -142,12 +145,13 @@ export default function Detail({ type, id }: { type: MediaType; id: string }) {
     else if (t.kind === 'season') putScore(t.s, null, v)
     else putScore(t.s, t.k, v)
   }
-  const setMode = (m: Rating['mode']) => { const { updatedAt, ...r } = cur; commit({ ...r, mode: m }) }
 
-  if (err) return <div className="page"><button className="back" onClick={goBack}>‹ Volver</button><p className="error">No se pudo cargar la ficha.</p></div>
-  if (!d) return <div className="page"><button className="back" onClick={goBack}>‹ Volver</button><div className="skel" style={{ height: 220 }} /></div>
+  if (err) return <div className="page detail"><button className="back" onClick={goBack}>‹ Volver</button><p className="error">No se pudo cargar la ficha.</p></div>
+  if (!d) return <div className="page detail"><button className="back" onClick={goBack}>‹ Volver</button><div className="hero sk" /><div className="sk sk-line" style={{ width: '50%' }} /><div className="sk sk-line" style={{ height: 64 }} /></div>
 
-  const bySeason = cur.mode === 'seasons'
+  // Cambiar de pestaña solo cambia lo que ves; no guarda nada.
+  const mode = view ?? cur.mode
+  const bySeason = mode === 'seasons'
   const seasons = [...d.seasons.filter(s => s.n > 0), ...d.seasons.filter(s => s.n === 0)]
   const avgOf = (u: string) => overallOf(type, ratings[u]).average
   const sheetCfg = !sheet ? null : sheet.kind === 'movie'
@@ -164,75 +168,79 @@ export default function Detail({ type, id }: { type: MediaType; id: string }) {
           {saved ? 'En pendientes' : 'Ver en otro momento'}
         </button>
       </div>
-      <div className="hero">
-        {d.backdrop && <img className="hero-img" src={img(d.backdrop, 'w780')} alt="" />}
-        <div className="hero-shade" />
-        <div className="hero-content">
-          {d.logo ? <img className="logo" src={img(d.logo, 'w500')} alt={d.title} /> : <h1 className="fallback-title">{d.title}</h1>}
+      {d.backdrop ? (
+        <div className="hero">
+          <img className="hero-img" src={img(d.backdrop, 'w780')} alt="" decoding="async" />
+          <div className="hero-shade" />
+          <div className="hero-content">
+            {d.logo ? <h1><img className="logo" src={img(d.logo, 'w500')} alt={d.title} /></h1> : <h1 className="fallback-title">{d.title}</h1>}
+          </div>
         </div>
-      </div>
+      ) : <h1 className="fallback-title no-hero">{d.title}</h1>}
 
-      <div className="meta line">
-        <span className="badge">{typeLabel(type)}</span>
-        {d.year && <span className="num">{d.year}</span>}
-        {d.runtime && <span className="num">{d.runtime} min</span>}
-        {type === 'tv' && d.totalSeasons != null && <span>{d.totalSeasons} {d.totalSeasons === 1 ? 'temporada' : 'temporadas'} · {d.totalEpisodes} cap.</span>}
-        {d.tmdbRating && <span className="num">TMDB {fmt(d.tmdbRating)}</span>}
-      </div>
-      {d.overview && <p className="overview">{d.overview}</p>}
+      <p className="facts num">
+        {[
+          typeLabel(type), d.year, d.runtime && `${d.runtime} min`,
+          type === 'tv' && d.totalSeasons != null && `${d.totalSeasons} ${d.totalSeasons === 1 ? 'temporada' : 'temporadas'}, ${d.totalEpisodes} cap.`,
+          d.tmdbRating && `TMDB ${fmt(d.tmdbRating)}`,
+        ].filter(Boolean).join(' · ')}
+        {d.credits.length > 0 && <><br />{type === 'tv' ? 'Creada por' : 'Dirigida por'} <b>{d.credits.join(', ')}</b></>}
+      </p>
 
-      <h2 className="section">{type === 'tv' ? 'Media global' : 'Nota'}</h2>
-      <div className="compare">
+      <div className="compare" role="group" aria-label={type === 'tv' ? 'Media global' : 'Nota'}>
         {people.map(p => (
-          <div key={p.uid} className="cmp">
+          <div key={p.uid} className={'cmp' + (p.uid === user.uid ? ' mine' : '')}>
+            <b className="val">{fmt(avgOf(p.uid))}</b>
             <span className="who">{p.displayName}</span>
-            <b className="num big gold">{fmt(avgOf(p.uid))}</b>
           </div>
         ))}
-        {people.filter(p => avgOf(p.uid) != null).length > 0 && (
-          <div className="cmp final-cell">
+        {people.some(p => avgOf(p.uid) != null) && (
+          <div className="cmp">
+            <b className="val">{fmtFinal(finalAverage(people.map(p => avgOf(p.uid))))}<span className="star">★</span></b>
             <span className="who">Media final</span>
-            <b className="num big gold">{fmtFinal(finalAverage(people.map(p => avgOf(p.uid))))}<span className="star"> ★</span></b>
           </div>
         )}
       </div>
+      {type === 'movie' && <button className={'btn wide' + (cur.score == null ? ' primary' : '')} onClick={() => setSheet({ kind: 'movie' })}>{cur.score == null ? 'Puntuar' : 'Cambiar tu nota'}</button>}
 
-      {type === 'movie' ? (
-        <button className="btn primary wide" onClick={() => setSheet({ kind: 'movie' })}>{cur.score != null ? `Tu nota: ${fmt(cur.score)} · Cambiar` : 'Puntuar'}</button>
-      ) : (
+      {d.overview && <p className={'overview' + (full ? '' : ' clamp')}>{d.overview}</p>}
+      {d.overview.length > 150 && <button className="more" aria-expanded={full} onClick={() => setFull(!full)}>{full ? 'Leer menos' : 'Leer más'}</button>}
+
+      {type === 'tv' && (
         <>
-          <div className="seg" role="tablist" aria-label="Modo de puntuación">
-            {[['episodes', 'Por capítulos'], ['seasons', 'Por temporadas']].map(([m, l]) => (
-              <button key={m} role="tab" aria-selected={cur.mode === m} className={cur.mode === m ? 'on' : ''} onClick={() => setMode(m as Mode)}>{l}</button>
+          <h2 className="section">Temporadas</h2>
+          <div className="tabs" role="tablist" aria-label="Modo de puntuación">
+            {([['episodes', 'Por capítulos'], ['seasons', 'Por temporadas']] as [Mode, string][]).map(([m, l]) => (
+              <button key={m} role="tab" aria-selected={mode === m} className={mode === m ? 'on' : ''} onClick={() => setView(m)}>{l}</button>
             ))}
           </div>
           <p className="hint">Cada temporada se puntúa entera o por capítulos, no de las dos formas.</p>
-
-          <h2 className="section">Temporadas</h2>
           <ul className="list">
             {seasons.map(s => {
-              const isOpen = open === s.n
+              const isOpen = !bySeason && open === s.n
+              const locked = bySeason && epScores(cur, s.n).length > 0
               return (
-                <li key={s.n} className="card season">
-                  <button className="season-head" onClick={() => !bySeason && setOpen(isOpen ? null : s.n)} aria-expanded={isOpen} disabled={bySeason}>
+                <li key={s.n} className="season">
+                  <button className="season-head" onClick={() => (bySeason ? voteSeason(s.n) : setOpen(isOpen ? null : s.n))} aria-expanded={bySeason ? undefined : isOpen}>
                     <div className="grow">
                       <div className="title">{s.n === 0 ? 'Especiales' : `Temporada ${s.n}`}</div>
-                      <div className="dim sm">{s.count} cap.</div>
+                      <div className="dim sm">{locked ? <span className="lock"><LockIcon />Por capítulos</span> : `${s.count} cap.`}</div>
                     </div>
                     <div className="season-scores">
-                      {people.map(p => (
-                        <span key={p.uid} className="mini"><span className="who">{p.displayName}</span><b className="num gold">{fmt(seasonValue(ratings[p.uid], s.n))}</b></span>
-                      ))}
+                      {people.map(p => {
+                        const v = seasonValue(ratings[p.uid], s.n)
+                        const me = p.uid === user.uid
+                        return (
+                          <span key={p.uid} className={'sc' + (me ? ' mine' : '')}>
+                            {me && bySeason && v == null ? <span className="cta">Puntuar</span> : <b className="val">{fmt(v)}</b>}
+                            <span className="who">{p.displayName}</span>
+                          </span>
+                        )
+                      })}
                     </div>
-                    {!bySeason && <span className={'chev' + (isOpen ? ' open' : '')}>›</span>}
+                    {!bySeason && <Chevron open={isOpen} />}
                   </button>
-                  {bySeason && (
-                    <div className="season-body">
-                      <ScoreRow people={people} uid={user.uid} getValue={u => seasonValue(ratings[u], s.n)} onMine={() => voteSeason(s.n)} label={`Puntuar temporada ${s.n}`} />
-                      {epScores(cur, s.n).length > 0 && <p className="hint">🔒 Puntuada por capítulos: tu nota es su media.</p>}
-                    </div>
-                  )}
-                  {!bySeason && isOpen && (
+                  {isOpen && (
                     <div className="season-body">
                       <Episodes tvId={d.id} s={s.n} people={people} user={user} ratings={ratings} onVote={voteEpisode} />
                     </div>
@@ -244,7 +252,7 @@ export default function Detail({ type, id }: { type: MediaType; id: string }) {
         </>
       )}
 
-      {confirmDel && <ConfirmSheet title="¿Seguro que quieres quitar la serie de pendientes?" text={d.title} confirm="Quitar" onYes={() => removeFromWatchlist(key)} onClose={() => setConfirmDel(false)} />}
+      {confirmDel && <ConfirmSheet title="¿Quitar de pendientes?" text={d.title} confirm="Quitar" onYes={() => removeFromWatchlist(key)} onClose={() => setConfirmDel(false)} />}
       {replace && <ConfirmSheet title={replace.title} text={replace.text} confirm="Continuar" onYes={() => setSheet(replace.then)} onClose={() => setReplace(null)} />}
       {sheet && sheetCfg && (
         <RatingSheet

@@ -1,22 +1,14 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { collection, query, orderBy, limit, onSnapshot } from 'firebase/firestore'
 import { db } from '../lib/firebase'
 import { useApp } from '../App'
-import { searchMulti, img } from '../lib/tmdb'
 import { fmt, finalAverage, fmtFinal } from '../lib/scores'
-import Avatar from './Avatar'
 import TypeSelect, { useTypeFilter } from './TypeSelect'
-import ProfileSheet from './ProfileSheet'
-
+import { Poster, SkeletonList } from './Media'
+import { MoreIcon, SortIcon } from './Icons'
 import { StatusSheet, SortSheet, StateInfo } from './Sheets'
-import { STATUS_LABEL, setStatus, useStatuses, useWatchlist, useUnseen } from '../lib/extras'
-import type { FeedItem, MediaType, SearchResult, SortKey, WatchStatus } from '../lib/types'
-
-export const typeLabel = (t: string) => (t === 'tv' ? 'Serie' : 'Película')
-
-export function Poster({ path, title }: { path?: string | null; title?: string }) {
-  return path ? <img className="poster" src={img(path, 'w154')} alt="" loading="lazy" width="54" height="81" /> : <div className="poster ph">{title?.[0]}</div>
-}
+import { STATUS_LABEL, setStatus, useStatuses } from '../lib/extras'
+import type { FeedItem, SortKey, WatchStatus } from '../lib/types'
 
 function useLongPress(onLong: () => void) {
   const timer = useRef<number>(0)
@@ -37,56 +29,81 @@ function useLongPress(onLong: () => void) {
   }
 }
 
-function FeedCard({ i, status, onMenu, onInfo }: { i: FeedItem; status?: WatchStatus; onMenu: () => void; onInfo: () => void }) {
+const STATE_WORD: Record<WatchStatus, string> = { watching: 'Viendo', waiting: 'Esperando', done: 'Visto' }
+
+function FeedRow({ i, status, eager, onMenu, onInfo }: { i: FeedItem; status?: WatchStatus; eager: boolean; onMenu: () => void; onInfo: () => void }) {
   const { user, people } = useApp()
   const lp = useLongPress(onMenu)
   const final = finalAverage(Object.values(i.userScores).map(u => u.average))
-  const rows = people.filter(p => i.userScores[p.uid]).map(p => ({ ...i.userScores[p.uid], uid: p.uid, name: p.displayName }))
+  const rows = people.filter(p => i.userScores[p.uid])
   return (
-    <li className="card row feed" {...lp}>
-      <a className="card-link" href={`#/${i.mediaType}/${i.tmdbId}`} draggable={false}>
+    <li className="item" {...lp}>
+      <a className="item-link" href={`#/${i.mediaType}/${i.tmdbId}`} draggable={false}>
         <div className="poster-col">
-          <Poster path={i.posterPath} title={i.title} />
-          {final != null && <div className="final" aria-label={`Media final ${fmtFinal(final)}`}><b className="num">{fmtFinal(final)}</b><span className="star">★</span></div>}
+          <Poster path={i.posterPath} title={i.title} eager={eager} />
+          {final != null && <div className="final" aria-label={`Media final ${fmtFinal(final)}`}><b className="val">{fmtFinal(final)}</b><span className="star">★</span></div>}
         </div>
         <div className="grow">
-          <div className="title title-row">
-            <span>{i.title}</span>
-          </div>
-          <div className="meta"><span className="badge">{typeLabel(i.mediaType)}</span>{i.releaseYear && <span className="num">{i.releaseYear}</span>}
-          {status && (
-            <span className="sdot-btn" role="button" tabIndex={0} aria-label={`Estado: ${STATUS_LABEL[status]}`} onClick={e => { e.preventDefault(); e.stopPropagation(); onInfo() }}>
-              <span className={'sword ' + status}>{{ watching: 'Viendo', waiting: 'Esperando', done: 'Visto' }[status]}</span>
-            </span>
-          )}
+          <div className="title">{i.title}</div>
+          <div className="meta">
+            {i.releaseYear && <span className="num">{i.releaseYear}</span>}
+            {status && (
+              <span className="sdot-btn" role="button" tabIndex={0} aria-label={`Estado: ${STATUS_LABEL[status]}`} onClick={e => { e.preventDefault(); e.stopPropagation(); onInfo() }}>
+                <span className={'sword ' + status}>{STATE_WORD[status]}</span>
+              </span>
+            )}
           </div>
           <div className="scores">
-            {rows.map(r => (
-              <span key={r.uid} className="score-pill"><span className="who">{r.name}</span><b className="num gold">{fmt(r.average)}</b><span className="gold star">★</span></span>
+            {rows.map(p => (
+              <span key={p.uid} className={'sc' + (p.uid === user.uid ? ' mine' : '')}><b className="val">{fmt(i.userScores[p.uid].average)}</b><span className="who">{p.displayName}</span></span>
             ))}
           </div>
         </div>
       </a>
-      <button className="dots" onClick={onMenu} aria-label="Opciones">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="12" cy="19" r="1.8" /></svg>
-      </button>
+      <button className="dots" onClick={onMenu} aria-label={`Opciones de ${i.title}`}><MoreIcon /></button>
     </li>
   )
 }
 
-function Feed({ sort, type }: { sort: SortKey; type: MediaType }) {
+const TITLE: Record<SortKey, string> = {
+  recent: 'Últimas valoraciones',
+  oldest: 'Valoraciones más antiguas',
+  'rating-desc': 'Mejor puntuadas por ti',
+  'rating-asc': 'Peor puntuadas por ti',
+}
+
+// Última lista y posición, para volver de una ficha justo donde estabas.
+let lastItems: FeedItem[] | null = null
+let lastY = 0
+
+export default function Home() {
   const { user } = useApp()
-  const [items, setItems] = useState<FeedItem[] | null>(null)
+  const [items, setItems] = useState<FeedItem[] | null>(lastItems)
   const [menu, setMenu] = useState<FeedItem | null>(null)
   const [info, setInfo] = useState<FeedItem | null>(null)
-  const statuses = useStatuses(user.uid)
+  const [sortOpen, setSortOpen] = useState(false)
+  const [type, setType] = useTypeFilter('homeType')
+  const [sort, setSort] = useState<SortKey>(() => (localStorage.getItem('sort') as SortKey) || 'recent')
+  const pickSort = (k: SortKey) => { setSort(k); localStorage.setItem('sort', k) }
+  const loaded = useStatuses(user.uid)
+  const statuses = loaded ?? {}
+  const ready = !!items && !!loaded
+
   useEffect(
     () =>
-      onSnapshot(query(collection(db, 'media_items'), orderBy('updatedAt', 'desc'), limit(300)), s =>
-        setItems(s.docs.map(d => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) }) as FeedItem).filter(i => Object.keys(i.userScores || {}).length)),
-      ),
+      onSnapshot(query(collection(db, 'media_items'), orderBy('updatedAt', 'desc'), limit(300)), s => {
+        lastItems = s.docs.map(d => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) }) as FeedItem).filter(i => Object.keys(i.userScores || {}).length)
+        setItems(lastItems)
+      }),
     [],
   )
+  useLayoutEffect(() => {
+    window.scrollTo(0, lastY)
+    const f = () => { lastY = window.scrollY }
+    addEventListener('scroll', f, { passive: true })
+    return () => removeEventListener('scroll', f)
+  }, [])
+
   const sorted = useMemo(() => {
     if (!items) return null
     const ms = (i: FeedItem) => i.updatedAt?.toMillis?.() ?? 0
@@ -101,89 +118,37 @@ function Feed({ sort, type }: { sort: SortKey; type: MediaType }) {
       return (sort === 'rating-desc' ? y - x : x - y) || ms(b) - ms(a)
     })
   }, [items, sort, type, user.uid])
-  if (!sorted) return <div className="skel-list">{[0, 1, 2, 3].map(i => <div key={i} className="skel" />)}</div>
-  if (!sorted.length) return <p className="muted empty">Aún no hay {type === 'tv' ? 'series' : 'películas'} valoradas. Busca algo y puntúalo.</p>
-  return (
-    <>
-      <ul className="list">
-        {sorted.map(i => <FeedCard key={i.id} i={i} status={statuses[i.id]} onMenu={() => setMenu(i)} onInfo={() => setInfo(i)} />)}
-      </ul>
-      {info && statuses[info.id] && <StateInfo title={info.title} status={statuses[info.id]} onChange={() => { setMenu(info); setInfo(null) }} onClose={() => setInfo(null)} />}
-      {menu && <StatusSheet title={menu.title} value={statuses[menu.id]} onClose={() => setMenu(null)} onPick={s => setStatus(user.uid, menu.id, s)} />}
-    </>
-  )
-}
+  const watching = items?.filter(i => statuses[i.id] === 'watching') ?? []
+  // Con una sola no hace falta carrusel. Mientras carga, se reserva el hueco si la última vez lo había.
+  const shelf = ready ? watching.length > 1 : localStorage.getItem('shelf') === '1'
+  useEffect(() => { if (ready) localStorage.setItem('shelf', shelf ? '1' : '0') }, [ready, shelf])
 
-function Results({ q }: { q: string }) {
-  const [res, setRes] = useState<SearchResult[] | null>(null)
-  const [err, setErr] = useState(false)
-  useEffect(() => {
-    setErr(false)
-    const t = setTimeout(() => searchMulti(q).then(setRes).catch(() => setErr(true)), 300)
-    return () => clearTimeout(t)
-  }, [q])
-  if (err) return <p className="error">No se pudo buscar. Revisa tu conexión o la clave de TMDB.</p>
-  if (!res) return <div className="skel-list">{[0, 1, 2].map(i => <div key={i} className="skel" />)}</div>
-  if (!res.length) return <p className="muted empty">Sin resultados para “{q}”.</p>
-  return (
-    <ul className="list">
-      {res.map(r => (
-        <li key={r.type + r.id}>
-          <a className="card row" href={`#/${r.type}/${r.id}`}>
-            <Poster path={r.poster} title={r.title} />
-            <div className="grow">
-              <div className="title">{r.title}</div>
-              <div className="meta"><span className="badge">{typeLabel(r.type)}</span>{r.year && <span className="num">{r.year}</span>}</div>
-            </div>
-          </a>
-        </li>
-      ))}
-    </ul>
-  )
-}
-
-const TITLE: Record<SortKey, string> = {
-  recent: 'Últimas valoraciones',
-  oldest: 'Valoraciones más antiguas',
-  'rating-desc': 'Mejor puntuadas por ti',
-  'rating-asc': 'Peor puntuadas por ti',
-}
-
-export default function Home() {
-  const { user, isAdmin, requests } = useApp()
-  const waiting = isAdmin && requests.some(r => r.status === 'pending')
-  const [q, setQ] = useState('')
-  const term = q.trim()
-  const [profile, setProfile] = useState(false)
-  const [sortOpen, setSortOpen] = useState(false)
-  const [type, setType] = useTypeFilter('homeType')
-  const [sort, setSort] = useState<SortKey>(() => (localStorage.getItem('sort') as SortKey) || 'recent')
-  const pickSort = (k: SortKey) => { setSort(k); localStorage.setItem('sort', k) }
-  const unseen = useUnseen(useWatchlist(), user.uid)
   return (
     <div className="page">
       <header className="topbar">
-        <h1 className="brand sm">Evaflix</h1>
-        <div className="top-actions">
-          <a className="icon-circle" href="#/pending" aria-label="Pendientes de ver">
-            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 9h18v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9z" /><path d="M3 9l2-4.5h14L21 9" /><path d="M8.5 14.5s1.4-2.4 3.5-2.4 3.5 2.4 3.5 2.4-1.4 2.4-3.5 2.4-3.5-2.4-3.5-2.4z" /><circle cx="12" cy="14.5" r=".8" fill="currentColor" /></svg>
-            {unseen > 0 && <span className="notif" aria-label={`${unseen} nuevas`} />}
-          </a>
-          <button className="icon-circle" onClick={() => setSortOpen(true)} aria-label="Ordenar">
-            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M8 20V5M8 5L4.5 8.5M8 5l3.5 3.5" /><path d="M16 4v15M16 19l-3.5-3.5M16 19l3.5-3.5" /></svg>
-            {sort !== 'recent' && <span className="dot" />}
-          </button>
-        <button className="avatar-btn" onClick={() => setProfile(true)} aria-label="Perfil"><Avatar name={user.displayName} />{waiting && <span className="dot" />}</button>
-        </div>
+        <span className="brand sm">Evaflix</span>
+        <button className="icon-btn" onClick={() => setSortOpen(true)} aria-label="Ordenar"><SortIcon />{sort !== 'recent' && <span className="dot" />}</button>
       </header>
-      <div className="searchbar">
-        <svg className="s-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
-        <input className="field search" type="search" placeholder="Buscar películas y series" value={q} onChange={e => setQ(e.target.value)} enterKeyHint="search" />
-      </div>
-      <h2 className="section">{term.length > 1 ? 'Resultados' : <>{TITLE[sort]} <TypeSelect value={type} onChange={setType} /></>}</h2>
-      {term.length > 1 ? <Results q={term} /> : <Feed sort={sort} type={type} />}
+      {shelf && (
+        <section className="shelf" aria-label="Viendo ahora">
+          <h2>Viendo ahora</h2>
+          <ul data-hscroll>
+            {!ready && [0, 1, 2, 3, 4].map(n => <li key={n}><div className="poster sk" /></li>)}
+            {ready && watching.map(i => <li key={i.id}><a href={`#/${i.mediaType}/${i.tmdbId}`} aria-label={i.title}><Poster path={i.posterPath} title={i.title} eager /></a></li>)}
+          </ul>
+        </section>
+      )}
+      <h1 className="page-title">{TITLE[sort]} <TypeSelect value={type} onChange={setType} /></h1>
+      {!sorted || !ready ? <SkeletonList final /> : !sorted.length ? (
+        <p className="empty">Aún no hay {type === 'tv' ? 'series' : 'películas'} con nota.<br /><a href="#/search">Buscar un título</a></p>
+      ) : (
+        <ul className="list">
+          {sorted.map((i, n) => <FeedRow key={i.id} i={i} eager={n < 6} status={statuses[i.id]} onMenu={() => setMenu(i)} onInfo={() => setInfo(i)} />)}
+        </ul>
+      )}
+      {info && statuses[info.id] && <StateInfo title={info.title} status={statuses[info.id]} onChange={() => { setMenu(info); setInfo(null) }} onClose={() => setInfo(null)} />}
+      {menu && <StatusSheet title={menu.title} value={statuses[menu.id]} onClose={() => setMenu(null)} onPick={s => setStatus(user.uid, menu.id, s)} />}
       {sortOpen && <SortSheet value={sort} onPick={pickSort} onClose={() => setSortOpen(false)} />}
-      {profile && <ProfileSheet onClose={() => setProfile(false)} />}
     </div>
   )
 }

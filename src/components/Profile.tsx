@@ -5,6 +5,8 @@ import { saveProfile } from '../lib/data'
 import { toEmail, fromEmail } from '../lib/account'
 import { useApp } from '../App'
 import Avatar from './Avatar'
+import { Chevron } from './Icons'
+import { ConfirmSheet } from './Sheets'
 import { applyTheme, getTheme } from '../lib/theme'
 import { gateEnabled } from '../lib/admin'
 import { approve, reject, revoke } from '../lib/access'
@@ -36,7 +38,7 @@ const errMsg = (c: string) =>
     'auth/too-many-requests': 'Demasiados intentos. Espera un momento.',
   }) as Record<string, string>)[c] || 'No se pudo guardar. Inténtalo de nuevo.'
 
-export default function ProfileSheet({ onClose }: { onClose: () => void }) {
+export default function Profile() {
   const { user, refresh, isAdmin, requests, members } = useApp()
   const [view, setView] = useState<'menu' | 'edit' | 'logout' | 'admin'>('menu')
   const [name, setName] = useState(user.displayName)
@@ -70,27 +72,28 @@ export default function ProfileSheet({ onClose }: { onClose: () => void }) {
         await saveProfile(u.uid, name.trim())
       }
       await refresh()
-      onClose()
+      setNewPass(''); setCurPass(''); setBusy(false)
+      setView('menu')
     } catch (x: any) {
       setErr(errMsg(x.code)); setBusy(false)
     }
   }
 
   return (
-    <div className="sheet-wrap" onClick={onClose}>
-      <div className="sheet profile" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true">
-        <div className="grab" />
-        {view === 'menu' && (
+    <div className="page">
+        {(view === 'menu' || view === 'logout') && (
           <>
             <div className="profile-head">
               <Avatar name={user.displayName} size={64} />
-              <h3 className="sheet-title">{user.displayName}</h3>
-              <p className="sheet-sub">{fromEmail(user.email)}</p>
+              <div className="grow">
+                <h1 className="title">{user.displayName}</h1>
+                <p className="muted">{fromEmail(user.email)}</p>
+              </div>
             </div>
-            <button className="menu-item" onClick={() => setView('edit')}>Modificar datos<span className="chev">›</span></button>
+            <button className="menu-item" onClick={() => setView('edit')}>Modificar datos<Chevron /></button>
             {isAdmin && (
               <button className="menu-item" onClick={() => setView('admin')}>
-                Solicitudes y miembros<span className="row-end">{pendingCount > 0 && <span className="count">{pendingCount}</span>}<span className="chev">›</span></span>
+                Solicitudes y miembros<span className="row-end">{pendingCount > 0 && <span className="count">{pendingCount}</span>}<Chevron /></span>
               </button>
             )}
             <button className="theme-row" onClick={toggleTheme} role="switch" aria-checked={light}>Modo claro<span className={'switch' + (light ? ' on' : '')} /></button>
@@ -98,27 +101,26 @@ export default function ProfileSheet({ onClose }: { onClose: () => void }) {
             {!gateEnabled && (
               <p className="setup-id">ID de administrador (cópialo): <b>{user.uid}</b></p>
             )}
-            <button className="btn ghost wide" onClick={onClose}>Cerrar</button>
           </>
         )}
         {view === 'edit' && (
           <form onSubmit={save} className="form">
-            <h3 className="sheet-title">Modificar datos</h3>
+            <h1 className="page-title" style={{ paddingTop: 16 }}>Modificar datos</h1>
             <label className="lbl-f">Nombre<input className="field" value={name} onChange={e => setName(e.target.value)} autoComplete="nickname" /></label>
             <label className="lbl-f">Usuario o correo<input className="field" value={login} onChange={e => setLogin(e.target.value)} autoCapitalize="none" autoCorrect="off" autoComplete="username" /></label>
             <label className="lbl-f">Nueva contraseña<PassField value={newPass} onChange={setNewPass} placeholder="Dejar vacío para no cambiarla" auto="new-password" /></label>
             <label className="lbl-f">Contraseña actual<PassField value={curPass} onChange={setCurPass} placeholder="Necesaria para cambiar usuario o contraseña" auto="current-password" /></label>
             {err && <p className="error">{err}</p>}
             <div className="sheet-actions">
-              <button type="button" className="btn ghost" onClick={() => { setView('menu'); setErr('') }}>Atrás</button>
+              <button type="button" className="btn" onClick={() => { setView('menu'); setErr('') }}>Atrás</button>
               <button className="btn primary" disabled={busy}>{busy ? 'Guardando…' : 'Guardar'}</button>
             </div>
           </form>
         )}
         {view === 'admin' && (
           <div className="form">
-            <h3 className="sheet-title">Solicitudes</h3>
-            {requests.length === 0 && <p className="muted center">No hay solicitudes.</p>}
+            <h1 className="page-title" style={{ paddingTop: 16 }}>Solicitudes</h1>
+            {requests.length === 0 && <p className="muted">No hay solicitudes.</p>}
             {requests.map(r => (
               <div key={r.uid} className="req">
                 <div className="grow"><div className="title">{r.displayName}</div><div className="dim sm">{fromEmail(r.email)}{r.status === 'rejected' ? ' · rechazada' : ''}</div></div>
@@ -126,28 +128,18 @@ export default function ProfileSheet({ onClose }: { onClose: () => void }) {
                 <button className="mini-btn on" onClick={() => approve(r)}>Aprobar</button>
               </div>
             ))}
-            <h3 className="sheet-title" style={{ marginTop: 10 }}>Miembros</h3>
-            {members.length === 0 && <p className="muted center">Aún no has aprobado a nadie.</p>}
+            <h2 className="section">Miembros</h2>
+            {members.length === 0 && <p className="muted">Aún no has aprobado a nadie.</p>}
             {members.map(m => (
               <div key={m.uid} className="req">
                 <div className="grow"><div className="title">{m.displayName}</div><div className="dim sm">{fromEmail(m.email)}</div></div>
                 <button className="mini-btn danger" onClick={() => { if (confirm(`¿Quitar el acceso a ${m.displayName}?`)) revoke(m) }}>Quitar acceso</button>
               </div>
             ))}
-            <button className="btn ghost" onClick={() => setView('menu')}>Atrás</button>
+            <button className="btn" onClick={() => setView('menu')}>Atrás</button>
           </div>
         )}
-        {view === 'logout' && (
-          <div className="profile-head">
-            <h3 className="sheet-title">¿Seguro/a que quieres cerrar sesión?</h3>
-            <p className="sheet-sub">Tendrás que volver a entrar con tu usuario y contraseña.</p>
-            <div className="sheet-actions" style={{ width: '100%', marginTop: 18 }}>
-              <button className="btn ghost" onClick={() => setView('menu')}>Cancelar</button>
-              <button className="btn primary" style={{ flex: 1 }} onClick={() => signOut(auth)}>Cerrar sesión</button>
-            </div>
-          </div>
-        )}
-      </div>
+        {view === 'logout' && <ConfirmSheet title="¿Cerrar sesión?" text="Tendrás que volver a entrar con tu usuario y contraseña." confirm="Cerrar sesión" onYes={() => signOut(auth)} onClose={() => setView('menu')} />}
     </div>
   )
 }

@@ -17,7 +17,7 @@ export interface SeasonInfo { n: number; name: string; count: number }
 export interface Detail {
   id: number; type: MediaType; title: string; overview: string; year: number | null
   tmdbRating: number | null; poster: string | null; backdrop: string | null; logo: string | null
-  runtime: number | null; genres: string[]; totalSeasons: number | null; totalEpisodes: number | null
+  runtime: number | null; credits: string[]; genres: string[]; totalSeasons: number | null; totalEpisodes: number | null
   seasons: SeasonInfo[]
 }
 export interface Episode { n: number; name: string; runtime: number | null; still: string | null; overview: string }

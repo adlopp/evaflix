@@ -48,7 +48,7 @@ export default function Login() {
       <input className="field" type="password" placeholder="Contraseña" value={pass} onChange={e => setPass(e.target.value)} autoComplete={mode === 'in' ? 'current-password' : 'new-password'} required />
       {err && <p className="error">{err}</p>}
       <button className="btn primary" disabled={busy}>{mode === 'in' ? 'Entrar' : 'Crear cuenta'}</button>
-      <button type="button" className="btn ghost" onClick={() => { setMode(mode === 'in' ? 'up' : 'in'); setErr('') }}>
+      <button type="button" className="btn" onClick={() => { setMode(mode === 'in' ? 'up' : 'in'); setErr('') }}>
         {mode === 'in' ? 'Crear una cuenta' : 'Ya tengo cuenta'}
       </button>
     </form>

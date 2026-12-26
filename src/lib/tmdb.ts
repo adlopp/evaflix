@@ -6,7 +6,7 @@ const cache = new Map<string, { t: number; v: any }>()
 
 export const img = (path: string | null | undefined, size = 'w342') => (path ? `https://image.tmdb.org/t/p/${size}${path}` : undefined)
 
-async function get(path: string, params: Record<string, string> = {}, { ttl = 1000 * 60 * 30 } = {}): Promise<any> {
+async function get(path: string, params: Record<string, string> = {}, { ttl = 1000 * 60 * 30, pick = (v: any) => v } = {}): Promise<any> {
   const q = new URLSearchParams({ language: 'es-ES', ...params })
   if (!TOKEN && KEY) q.set('api_key', KEY)
   const url = `${BASE}${path}?${q}`
@@ -18,7 +18,7 @@ async function get(path: string, params: Record<string, string> = {}, { ttl = 10
   }
   const res = await fetch(url, TOKEN ? { headers: { Authorization: `Bearer ${TOKEN}` } } : undefined)
   if (!res.ok) throw new Error(`TMDB ${res.status}`)
-  const v = await res.json()
+  const v = pick(await res.json())
   const o = { t: Date.now(), v }
   cache.set(url, o)
   if (!path.startsWith('/search')) { try { localStorage.setItem('tmdb:' + url, JSON.stringify(o)) } catch {} }
@@ -44,15 +44,19 @@ function pickLogo(logos: any[] = []): string | null {
 }
 
 export async function getDetail(type: MediaType, id: string | number): Promise<Detail> {
-  const [d, im] = await Promise.all([
+  const [d, im, directors] = await Promise.all([
     get(`/${type}/${id}`),
     get(`/${type}/${id}/images`, { include_image_language: 'es,en,null' }).catch(() => ({ logos: [] })),
+    type === 'movie'
+      ? get(`/movie/${id}/credits`, {}, { pick: c => (c.crew || []).filter((p: any) => p.job === 'Director').map((p: any) => p.name) }).catch(() => [])
+      : [],
   ])
   return {
     id: Number(id),
     type,
     title: d.title || d.name,
-    overview: d.overview,
+    overview: d.overview || '',
+    credits: (type === 'tv' ? (d.created_by || []).map((p: any) => p.name) : directors).slice(0, 3),
     year: Number((d.release_date || d.first_air_date || '').slice(0, 4)) || null,
     tmdbRating: d.vote_average ? Math.round(d.vote_average * 10) / 10 : null,
     poster: d.poster_path,

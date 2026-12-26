@@ -9,6 +9,9 @@ import Login from './components/Login'
 import Home from './components/Home'
 import Detail from './components/Detail'
 import Pending from './components/Pending'
+import Search from './components/Search'
+import Profile from './components/Profile'
+import Nav from './components/Nav'
 
 import type { MediaType, Member, PendingEntry, Person } from './lib/types'
 
@@ -53,7 +56,7 @@ function Waiting({ rejected }: { rejected: boolean }) {
       <p className="muted center">
         {rejected ? 'No se ha aprobado el acceso a esta cuenta.' : 'Solicitud enviada. El administrador tiene que aprobar tu cuenta; esta pantalla se actualizará sola.'}
       </p>
-      <button className="btn ghost" onClick={() => signOut(auth)}>Cerrar sesión</button>
+      <button className="btn" onClick={() => signOut(auth)}>Cerrar sesión</button>
     </div>
   )
 }
@@ -156,7 +159,8 @@ export default function App() {
 
   return (
     <Ctx.Provider value={{ user, people, refresh, isAdmin, requests, members }}>
-      {hash === '#/pending' ? <Pending /> : m ? <Detail key={m[1] + m[2]} type={m[1] as MediaType} id={m[2]} /> : <Home />}
+      {hash === '#/pending' ? <Pending /> : hash === '#/search' ? <Search /> : hash === '#/profile' ? <Profile /> : m ? <Detail key={m[1] + m[2]} type={m[1] as MediaType} id={m[2]} /> : <Home />}
+      <Nav hash={hash} />
     </Ctx.Provider>
   )
 }

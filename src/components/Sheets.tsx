@@ -1,4 +1,6 @@
+import { useEffect, useRef } from 'react'
 import { STATUS_LABEL } from '../lib/extras'
+import { CheckIcon } from './Icons'
 import type { SortKey, WatchStatus } from '../lib/types'
 
 export const SORT_LABEL: Record<SortKey, string> = {
@@ -8,28 +10,44 @@ export const SORT_LABEL: Record<SortKey, string> = {
   oldest: 'Más antiguas',
 }
 
-const Check = () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+const Check = () => <span className="check"><CheckIcon /></span>
 
-function Wrap({ onClose, children }: { onClose: () => void; children: React.ReactNode }) {
+// Panel inferior común: bloquea el fondo, recibe el foco y se cierra con Escape o tocando fuera.
+export function Sheet({ onClose, children, label, center }: { onClose: () => void; children: React.ReactNode; label?: string; center?: boolean }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const close = useRef(onClose)
+  close.current = onClose
+  useEffect(() => {
+    const prev = document.activeElement as HTMLElement | null
+    const o = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    ref.current?.focus({ preventScroll: true })
+    const key = (e: KeyboardEvent) => e.key === 'Escape' && close.current()
+    addEventListener('keydown', key)
+    return () => { document.body.style.overflow = o; removeEventListener('keydown', key); prev?.focus?.({ preventScroll: true }) }
+  }, [])
   return (
-    <div className="sheet-wrap" onClick={onClose}>
-      <div className="sheet" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true">
-        <div className="grab" />
+    <div className={'sheet-wrap' + (center ? ' center-pop' : '')} onClick={onClose}>
+      <div ref={ref} tabIndex={-1} className={center ? 'popup' : 'sheet'} onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={label}>
+        {!center && <div className="grab" />}
         {children}
-        <button className="btn ghost wide" onClick={onClose}>Cerrar</button>
       </div>
     </div>
   )
 }
 
+function Wrap({ onClose, children, label }: { onClose: () => void; children: React.ReactNode; label: string }) {
+  return <Sheet onClose={onClose} label={label}>{children}<button className="sheet-close" onClick={onClose}>Cerrar</button></Sheet>
+}
+
 export function SortSheet({ value, onPick, onClose }: { value: SortKey; onPick: (k: SortKey) => void; onClose: () => void }) {
   const opt = (k: SortKey) => (
     <button key={k} className="menu-item" onClick={() => { onPick(k); onClose() }}>
-      {SORT_LABEL[k]}{value === k && <span className="gold"><Check /></span>}
+      {SORT_LABEL[k]}{value === k && <Check />}
     </button>
   )
   return (
-    <Wrap onClose={onClose}>
+    <Wrap onClose={onClose} label="Ordenar">
       <h3 className="sheet-title">Ordenar</h3>
       <p className="group-lbl">Por calificación (tu nota)</p>
       {opt('rating-desc')}{opt('rating-asc')}
@@ -42,14 +60,14 @@ export function SortSheet({ value, onPick, onClose }: { value: SortKey; onPick: 
 export function StatusSheet({ title, value, onPick, onClose }: { title: string; value?: WatchStatus; onPick: (s: WatchStatus | null) => void; onClose: () => void }) {
   const opt = (s: WatchStatus) => (
     <button key={s} className="menu-item" onClick={() => { onPick(value === s ? null : s); onClose() }}>
-      <span className="opt"><span className={'sdot ' + s} />{STATUS_LABEL[s]}</span>{value === s && <span className="gold"><Check /></span>}
+      <span className="opt"><span className={'sdot ' + s} />{STATUS_LABEL[s]}</span>{value === s && <Check />}
     </button>
   )
   return (
-    <Wrap onClose={onClose}>
+    <Wrap onClose={onClose} label={`Estado de ${title}`}>
       <p className="sheet-sub">¿Cómo vas con…?</p>
       <h3 className="sheet-title">{title}</h3>
-      <p className="group-lbl center">Solo lo ves tú</p>
+      <p className="group-lbl">Solo lo ves tú</p>
       {opt('watching')}{opt('waiting')}{opt('done')}
       {value && <button className="menu-item danger" onClick={() => { onPick(null); onClose() }}>Quitar estado</button>}
     </Wrap>
@@ -58,17 +76,14 @@ export function StatusSheet({ title, value, onPick, onClose }: { title: string; 
 
 export function ConfirmSheet({ title, text, confirm, onYes, onClose }: { title: string; text: string; confirm: string; onYes: () => void; onClose: () => void }) {
   return (
-    <div className="sheet-wrap" onClick={onClose}>
-      <div className="sheet" onClick={e => e.stopPropagation()} role="alertdialog" aria-modal="true">
-        <div className="grab" />
-        <h3 className="sheet-title">{title}</h3>
-        <p className="sheet-sub" style={{ marginTop: 6 }}>{text}</p>
-        <div className="sheet-actions" style={{ marginTop: 18 }}>
-          <button className="btn ghost" onClick={onClose}>Cancelar</button>
-          <button className="btn primary danger-fill" style={{ flex: 1 }} onClick={() => { onYes(); onClose() }}>{confirm}</button>
-        </div>
+    <Sheet onClose={onClose} label={title}>
+      <h3 className="sheet-title">{title}</h3>
+      <p className="sheet-sub" style={{ marginTop: 6 }}>{text}</p>
+      <div className="sheet-actions">
+        <button className="btn" onClick={onClose}>Cancelar</button>
+        <button className="btn primary danger-fill" onClick={() => { onYes(); onClose() }}>{confirm}</button>
       </div>
-    </div>
+    </Sheet>
   )
 }
 
@@ -80,16 +95,14 @@ const STATE_TEXT: Record<WatchStatus, string> = {
 
 export function StateInfo({ title, status, onChange, onClose }: { title: string; status: WatchStatus; onChange: () => void; onClose: () => void }) {
   return (
-    <div className="sheet-wrap center-pop" onClick={onClose}>
-      <div className="popup" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true">
-        <p className="sheet-sub">{title}</p>
-        <div className="pop-state"><span className={'sdot ' + status} /><b>{STATUS_LABEL[status]}</b></div>
-        <p className="sheet-sub">{STATE_TEXT[status]} Solo lo ves tú.</p>
-        <div className="sheet-actions" style={{ marginTop: 16 }}>
-          <button className="btn ghost" onClick={onChange}>Cambiar</button>
-          <button className="btn primary" style={{ flex: 1 }} onClick={onClose}>Vale</button>
-        </div>
+    <Sheet onClose={onClose} label={title} center>
+      <p className="sheet-sub">{title}</p>
+      <div className="pop-state"><span className={'sdot ' + status} /><b>{STATUS_LABEL[status]}</b></div>
+      <p className="sheet-sub">{STATE_TEXT[status]} Solo lo ves tú.</p>
+      <div className="sheet-actions">
+        <button className="btn" onClick={onChange}>Cambiar</button>
+        <button className="btn primary" onClick={onClose}>Vale</button>
       </div>
-    </div>
+    </Sheet>
   )
 }

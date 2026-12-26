@@ -1,5 +1,5 @@
 export type Theme = 'dark' | 'light'
-const META = { dark: '#0B0C0F', light: '#F4F2EE' }
+const META = { dark: '#111110', light: '#F7F7F5' }
 
 export const getTheme = (): Theme => (localStorage.getItem('theme') === 'light' ? 'light' : 'dark')
 

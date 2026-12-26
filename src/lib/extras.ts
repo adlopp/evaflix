@@ -29,10 +29,21 @@ export const addToWatchlist = (d: Detail, user: Person) =>
 export const removeFromWatchlist = (key: string) => deleteDoc(doc(db, 'watchlist', key))
 
 // Estado de seguimiento: privado, solo lo ve quien lo marca.
+let lastStatuses: { uid: string; map: Record<string, WatchStatus> } | null = null
 export function useStatuses(uid: string) {
-  const [map, setMap] = useState<Record<string, WatchStatus>>({})
+  // null mientras carga; se recuerda para no dar saltos al volver a la lista.
+  const [map, setMap] = useState<Record<string, WatchStatus> | null>(lastStatuses?.uid === uid ? lastStatuses.map : null)
   useEffect(
-    () => onSnapshot(collection(db, 'users', uid, 'status'), s => setMap(Object.fromEntries(s.docs.map(d => [d.id, d.data().status as WatchStatus])))),
+    () =>
+      onSnapshot(
+        collection(db, 'users', uid, 'status'),
+        s => {
+          const m = Object.fromEntries(s.docs.map(d => [d.id, d.data().status as WatchStatus]))
+          lastStatuses = { uid, map: m }
+          setMap(m)
+        },
+        () => setMap({}),
+      ),
     [uid],
   )
   return map

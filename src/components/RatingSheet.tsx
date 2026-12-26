@@ -1,45 +1,38 @@
-import { useEffect, useState } from 'react'
-import { MIN, MAX, STEP, fmt } from '../lib/scores'
+import { useState } from 'react'
+import { fmt } from '../lib/scores'
+import { Sheet } from './Sheets'
 
-const QUICK = [5, 6, 7, 8, 9, 10]
-const clamp = (v: number) => Math.min(MAX, Math.max(MIN, Math.round(v / STEP) * STEP))
+const NUMS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+const tick = () => navigator.vibrate?.(8)
 
 interface Props { title: string; subtitle: string; value: number | null; onSave: (v: number) => void; onClear: () => void; onClose: () => void }
 
+// Un toque para el entero y otro, opcional, para el medio punto.
 export default function RatingSheet({ title, subtitle, value, onSave, onClear, onClose }: Props) {
-  const [v, setV] = useState(value ?? 7)
-  useEffect(() => {
-    const o = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    return () => { document.body.style.overflow = o }
-  }, [])
-
+  const [v, setV] = useState<number | null>(value)
+  const whole = v == null ? null : Math.floor(v)
+  const half = v != null && v % 1 !== 0
   return (
-    <div className="sheet-wrap" onClick={onClose}>
-      <div className="sheet" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true">
-        <div className="grab" />
-        <p className="sheet-sub">{subtitle}</p>
-        <h3 className="sheet-title">{title}</h3>
-        <div className="big-score num">{fmt(v)}</div>
-        <div className="stepper">
-          <button className="step-btn" onClick={() => setV(clamp(v - STEP))} aria-label="Bajar 0.5">−0.5</button>
-          <input
-            type="range" min={MIN} max={MAX} step={STEP} value={v}
-            onChange={e => setV(Number(e.target.value))}
-            className="slider" aria-label="Nota"
-          />
-          <button className="step-btn" onClick={() => setV(clamp(v + STEP))} aria-label="Subir 0.5">+0.5</button>
+    <Sheet onClose={onClose} label={`Puntuar ${title}`}>
+      <div className="rate-head">
+        <div className="grow">
+          <h3 className="sheet-title">{title}</h3>
+          <p className="sheet-sub">{subtitle}</p>
         </div>
-        <div className="quick">
-          {QUICK.map(q => (
-            <button key={q} className={'chip num' + (v === q ? ' on' : '')} onClick={() => setV(q)}>{q}</button>
-          ))}
-        </div>
-        <div className="sheet-actions">
-          {value != null && <button className="btn ghost danger" onClick={onClear}>Borrar</button>}
-          <button className="btn primary" onClick={() => onSave(v)}>Guardar</button>
-        </div>
+        <div className={'big-score' + (v == null ? ' none' : '')} aria-live="polite">{fmt(v)}</div>
       </div>
-    </div>
+      <div className="pad" role="group" aria-label="Nota del 1 al 10">
+        {NUMS.map(n => (
+          <button key={n} className={whole === n ? 'on' : ''} aria-pressed={whole === n} onClick={() => { tick(); setV(n) }}>{n}</button>
+        ))}
+      </div>
+      <button className="half" aria-pressed={half} disabled={whole == null || whole === 10} onClick={() => { tick(); setV(half ? whole : whole! + 0.5) }}>
+        {half ? 'Quitar medio punto' : 'Añadir medio punto'}
+      </button>
+      <div className="sheet-actions">
+        {value != null && <button className="btn danger" onClick={onClear}>Borrar</button>}
+        <button className="btn primary" disabled={v == null} onClick={() => { tick(); onSave(v!) }}>Guardar</button>
+      </div>
+    </Sheet>
   )
 }
