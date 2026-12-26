@@ -139,7 +139,7 @@ h1, h2, h3, p { margin: 0; }
 
 /* ---------- Ficha ---------- */
 .detail { padding-top: 0; }
-.detail-top { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: calc(48px + var(--sat)); padding-top: var(--sat); background: var(--bg); }
+.detail-top { position: sticky; top: 0; z-index: 20; margin: 0 calc(-1 * var(--gut)); display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: calc(48px + var(--sat)); padding: var(--sat) var(--gut) 0; background: var(--bg); }
 .back, .later { min-height: 48px; min-width: 44px; font-size: 16px; font-weight: 500; color: var(--soft); white-space: nowrap; }
 .back { text-align: left; }
 .later { text-align: right; }
